@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Griglie da 100</title>
+<meta name="claude:search" content="Allenamento al calcolo mentale con il metodo delle 100 caselle: una griglia 10×10 di addizioni, sottrazioni o moltiplicazioni da completare a tempo. Si scrive il risultato a mano con il pennino su un riquadro e l'app riconosce le cifre, corregge e registra il tempo migliore. Ricorda i giochi di allenamento matematico per console portatili e i quaderni a quadretti giapponesi.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#18225a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f1,#11162b);--paper:light-dark(#ffffff,#1a2140);--line:light-dark(#c9d3ea,#2e3760);--ink:light-dark(#18225a,#e8ecff);--soft:light-dark(#5b6490,#9aa3cf);--band:light-dark(#18225a,#0a0e1f);--red:#e0283c;--ok:light-dark(#18225a,#cfe0ff);--hi:light-dark(#fff1b8,#4a4210)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{-webkit-tap-highlight-color:transparent;height:100%;height:100dvh;display:flex;flex-direction:column;margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 "M PLUS Rounded 1c",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,select{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--band);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 16px}
+@media (max-width:600px){header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;padding:8px 10px;gap:8px}h1{display:none}#modes{grid-area:1/1/2/3;justify-content:space-between}#modes button{flex:1 1 auto;min-width:0;padding:0 6px;font-size:15px}#lvsel{font-size:15px;padding:0 6px}.mwrap{grid-area:1/3/2/4}#lvsel{grid-area:2/1/3/2;width:100%}.stat{grid-row:2;font-size:16px;min-width:2.9em}.seg button{min-width:40px;font-size:16px;padding:0 8px}.hb{padding:0 10px}main{padding:8px 10px max(8px,env(safe-area-inset-bottom));gap:8px}.side{gap:8px}#read{font-size:13px}}
+h1{font-size:22px;font-weight:800;margin:0 auto 0 0;line-height:1.05}
+h1 span{color:var(--red)}
+.seg{display:flex;background:#ffffff1f;border-radius:12px;padding:3px}
+.seg button{border:0;background:none;color:#fff;min-width:44px;min-height:40px;border-radius:9px;font-weight:800;font-size:18px;cursor:pointer;padding:0 10px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--band)}
+.hb{border:2px solid #ffffff55;background:none;color:#fff;border-radius:12px;min-height:44px;padding:0 14px;font-weight:800;cursor:pointer}
+#lvsel{min-height:44px;max-width:100%;border-radius:12px;border:0;background:#fff;color:var(--band);font-weight:800;padding:0 10px;font-size:16px}
+#lvsel option:disabled{color:#999}
+.mwrap{position:relative}
+#menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:12px;padding:6px;display:grid;min-width:220px;box-shadow:0 10px 30px #0006}
+#menu[hidden]{display:none}
+#menu button{border:0;background:none;text-align:left;min-height:46px;padding:0 12px;border-radius:8px;font-weight:800;cursor:pointer}
+#menu button:hover{background:var(--hi)}
+.stat{font-variant-numeric:tabular-nums;font-weight:800;font-size:20px;min-width:4.5em;text-align:right}
+.stat small{display:block;font-size:12px;font-weight:500;opacity:.7;line-height:1}
+</style>
+<header>
+  <h1>Griglie da <span>100</span></h1>
+  <div class="seg" id="modes" role="group" aria-label="Modalità">
+    <button data-m="grid" aria-pressed="true">Griglie</button>
+    <button data-m="tab" aria-pressed="false">Tabelline</button>
+    <button data-m="pct" aria-pressed="false" aria-label="Percentuali">%</button>
+    <button data-m="div" aria-pressed="false" aria-label="Divisioni">÷</button>
+  </div>
+  <select id="lvsel" aria-label="Livello"></select>
+  <div class="mwrap">
+    <button id="menubtn" class="hb" aria-expanded="false" aria-controls="menu">Menu</button>
+    <div id="menu" hidden>
+      <button id="histbtn">Storico</button>
+      <button id="inputmenu">Usa il tastierino a schermo</button>
+      <button id="teachmenu">Insegna la scrittura</button>
+    </div>
+  </div>
+  <div class="stat"><small>tempo</small><span id="time">0:00.0</span></div>
+  <div class="stat"><small>errori</small><span id="errs">0</span></div>
+</header>
+
+<style>
+main{flex:1 1 auto;min-height:0;display:grid;gap:12px;padding:12px 14px max(12px,env(safe-area-inset-bottom));grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+@media (orientation:landscape){main{grid-template-rows:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.boardwrap{display:grid;place-items:center;min-height:0}
+#board{display:grid;gap:2px;background:var(--line);border:2px solid var(--ink);border-radius:6px;overflow:hidden;aspect-ratio:1;height:100%;max-width:100%;max-height:100%}
+#board div{background:var(--paper);display:grid;place-items:center;font-weight:800;font-variant-numeric:tabular-nums;font-size:clamp(11px,2.6vmin,26px);transition:background .15s}
+#board .h{background:var(--band);color:#fff}
+#board .op{background:var(--red);color:#fff}
+#board .cur{background:var(--hi);box-shadow:inset 0 0 0 3px var(--red)}
+#board .done{color:var(--ok)}
+#board .bad{background:var(--red);color:#fff}
+#board .qq{background:var(--band);color:#fff;font-size:clamp(11px,2.3vmin,22px)}
+#board .peek{color:var(--soft);opacity:.55}
+#board.pct .qq{font-size:clamp(10px,2vmin,18px);padding:0 4px;text-align:center}
+#prompt.long{font-size:clamp(20px,3.6vmin,32px);line-height:1.15}
+#board.tab{aspect-ratio:auto;width:min(100%,560px)}
+.side{display:flex;flex-direction:column;gap:10px;min-height:0}
+.padbox{flex:1 1 auto;min-height:110px}
+.btns{flex:none}
+.q{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#prompt{font-size:clamp(30px,6vmin,56px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+#read{color:var(--soft);font-size:16px;text-align:right}
+#read b{color:var(--red)}
+.padbox{position:relative;background:var(--paper);border:2px solid var(--ink);border-radius:14px;overflow:hidden;
+ background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:28px 28px;background-position:-1px -1px}
+#pad{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.hint{position:absolute;inset:auto 0 10px;text-align:center;color:var(--soft);font-size:14px;pointer-events:none}
+.btns{display:flex;gap:10px}
+.btns button{flex:1;min-height:52px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);font-weight:800;font-size:17px;cursor:pointer}
+.btns button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#teach{display:grid;gap:8px}#teach[hidden]{display:none}
+.digs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.digs button{min-height:44px;border-radius:10px;border:2px solid var(--ink);background:var(--paper);font-weight:800;font-size:20px;cursor:pointer;position:relative}
+.digs button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.digs small{position:absolute;top:1px;right:4px;font-size:11px;opacity:.7}
+.tinfo{display:flex;gap:10px;align-items:center;justify-content:space-between;color:var(--soft);font-size:14px}
+.tinfo button{flex:none;min-height:44px;border-radius:10px;border:2px solid var(--line);background:none;font-size:14px;padding:0 12px;cursor:pointer}
+.btns button[hidden]{display:none}
+#numpad{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:none}
+#numpad button{min-height:clamp(48px,7.5vh,68px);border-radius:12px;border:2px solid var(--line);background:var(--paper);font-weight:800;font-size:26px;cursor:pointer;touch-action:manipulation}
+#numpad button:active{background:var(--ink);color:var(--paper)}
+#numpad .fn{color:var(--soft);font-size:22px}
+body.np #numpad{display:grid}
+body.np .padbox,body.np #clear{display:none}
+body.np main{grid-template-rows:minmax(0,1fr) auto}
+@media (orientation:landscape){body.np main{grid-template-rows:none}body.np .side{justify-content:flex-end}}
+.btns .go{background:var(--red);border-color:var(--red);color:#fff}
+</style>
+<main>
+  <div class="boardwrap"><div id="board"></div></div>
+  <section class="side">
+    <div class="q"><div id="prompt">Pronto?</div><div id="read">Carico il riconoscitore…</div></div>
+    <div id="teach" hidden>
+      <div class="digs" id="digs"></div>
+      <div class="tinfo"><span id="tmsg">Tocca una cifra, poi scrivila nel riquadro 4–5 volte, come la scrivi di solito.</span><button id="treset">Azzera cifra</button></div>
+    </div>
+    <div class="padbox"><canvas id="pad"></canvas><div class="hint" id="hint">Scrivi qui il risultato col pennino, oppure usa la tastiera</div></div>
+    <div id="numpad" aria-label="Tastierino">
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button data-k="C" class="fn" aria-label="Cancella tutto">C</button><button data-k="0">0</button><button data-k="Backspace" class="fn" aria-label="Cancella ultima cifra">⌫</button>
+    </div>
+    <div class="btns">
+      <button id="clear">Cancella</button>
+      <button id="teachbtn" hidden>Fine</button>
+      <button id="start" class="go">Inizia</button>
+    </div>
+  </section>
+</main>
+
+<style>
+#end{position:fixed;inset:0;background:#0a0e1fcc;display:none;place-items:center;padding:16px}
+#end.on{display:grid}
+.card{background:var(--paper);color:var(--ink);border-radius:18px;padding:26px;width:min(420px,100%);text-align:center;border:3px solid var(--ink)}
+.card h2{font-size:34px;margin:0 0 4px;line-height:1.05}
+.big{font-size:56px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.card p{margin:6px 0;color:var(--soft)}
+.card .rec{color:var(--red);font-weight:800}
+.card button{margin-top:16px;width:100%;min-height:52px;border-radius:12px;border:0;background:var(--red);color:#fff;font-weight:800;font-size:18px;cursor:pointer}
+</style>
+<div id="end" role="dialog" aria-modal="true" aria-labelledby="endt">
+  <div class="card">
+    <h2 id="endt">Griglia finita</h2>
+    <div class="big" id="endtime"></div>
+    <p id="enderr"></p>
+    <p id="endbest"></p>
+    <p id="endgoal"></p>
+    <button id="again">Nuova griglia</button>
+  </div>
+</div>
+
+<style>
+#hist{position:fixed;inset:0;background:#0a0e1fcc;display:none;place-items:center;padding:16px}
+#hist.on{display:grid}
+#hist .card{width:min(680px,100%);max-height:calc(100dvh - 32px);overflow:auto;text-align:left;padding:22px}
+.hhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hhead h2{margin:0}
+.hhead button,.hfoot button{width:auto;margin:0;min-height:44px;padding:0 16px}
+.hfoot{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:16px;color:var(--soft);font-size:14px}
+.hfoot .ghost{background:none;color:var(--soft);border:2px solid var(--line)}
+#hist h3{font-size:17px;margin:18px 0 8px}
+#hist table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+#hist th{text-align:left;font-size:13px;color:var(--soft);font-weight:500;padding:4px 6px;border-bottom:2px solid var(--line)}
+#hist td{padding:7px 6px;border-bottom:1px solid var(--line)}
+#hist td.n,#hist th.n{text-align:right}
+.bars{display:flex;align-items:flex-end;gap:4px;height:120px;padding-top:18px;border-bottom:2px solid var(--line)}
+.bars div{flex:1;background:var(--ink);border-radius:4px 4px 0 0;position:relative;min-height:3px}
+.bars div.best{background:var(--red)}
+.bars span{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--soft);white-space:nowrap}
+.empty{color:var(--soft);padding:20px 0}
+</style>
+<div id="hist" role="dialog" aria-modal="true" aria-labelledby="histt">
+  <div class="card">
+    <div class="hhead"><h2 id="histt">Storico</h2><button id="histclose">Chiudi</button></div>
+    <div id="histbody"></div>
+    <div class="hfoot"><span id="hmsg"></span><button id="histdel" class="ghost">Cancella storico</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const board=$('board'),pad=$('pad'),ctx=pad.getContext('2d');
+let op='+',N=10,rows=[],cols=[],cells=[],idx=-1,running=false,t0=0,errs=0,tick=null;
+let model=null;
+
+/* ---------- riconoscitore (rete neurale addestrata su MNIST) ---------- */
+fetch('model.json').then(r=>r.json()).then(m=>{
+  const L=[];
+  for(let i=0;i<3;i++){
+    const raw=atob(m['W'+i]),q=new Int8Array(raw.length);
+    for(let k=0;k<raw.length;k++){const c=raw.charCodeAt(k);q[k]=c>127?c-256:c}
+    const W=new Float32Array(q.length);for(let k=0;k<q.length;k++)W[k]=q[k]*m['s'+i];
+    L.push({W,b:Float32Array.from(m['b'+i]),n:m['shape'+i][0],o:m['shape'+i][1]});
+  }
+  model=L;if(!running&&!teaching)$('read').textContent=goalText();
+}).catch(()=>{$('read').textContent='Riconoscitore non disponibile'});
+
+function forward(x){
+  let h=x,feat=null;
+  model.forEach((l,li)=>{
+    const out=new Float32Array(l.o);out.set(l.b);
+    for(let i=0;i<l.n;i++){const v=h[i];if(!v)continue;const r=i*l.o;for(let j=0;j<l.o;j++)out[j]+=v*l.W[r+j]}
+    if(li<2)for(let j=0;j<l.o;j++)if(out[j]<0)out[j]=0;
+    if(li===1)feat=norm(out);
+    h=out;
+  });
+  const mx=Math.max(...h);let s=0;const p=h.map(v=>{const e=Math.exp(v-mx);s+=e;return e});
+  return personal(p.map(v=>v/s),feat);
+}
+const norm=v=>{let s=0;for(const x of v)s+=x*x;s=Math.sqrt(s)||1;return Float32Array.from(v,x=>x/s)};
+/* ---------- scrittura personale: campioni salvati sul tablet ---------- */
+const SKEY='griglie100:campioni';
+let samples=[];
+try{samples=(JSON.parse(localStorage.getItem(SKEY))||[]).map(s=>({d:s.d,f:Float32Array.from(s.f)}))}catch(e){}
+function saveSamples(){try{localStorage.setItem(SKEY,JSON.stringify(samples.map(s=>({d:s.d,f:Array.from(s.f,v=>+v.toFixed(4))}))))}catch(e){}}
+let lastFeat=null;
+function personal(p,f){
+  lastFeat=f;
+  if(!samples.length)return p;
+  const best=new Array(10).fill(-1);
+  samples.forEach(s=>{let c=0;for(let i=0;i<f.length;i++)c+=f[i]*s.f[i];if(c>best[s.d])best[s.d]=c});
+  const top=Math.max(...best);
+  if(top<0.8)return p;
+  let z=0;const k=best.map(c=>{const e=c<0?0:Math.exp((c-top)*30);z+=e;return e});
+  const w=Math.min(0.85,(top-0.8)*5+0.4);
+  return p.map((v,i)=>(1-w)*v+w*k[i]/z);
+}
+// stessa normalizzazione del training: riquadro 20px, centrato sul baricentro in 28×28
+const off=document.createElement('canvas');off.width=off.height=112;
+const octx=off.getContext('2d',{willReadFrequently:true});
+function toInput(strokes){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  strokes.forEach(s=>s.forEach(p=>{x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)}));
+  const w=x1-x0,h=y1-y0,sc=80/Math.max(w,h,1);
+  const ox=56-w*sc/2,oy=56-h*sc/2;
+  octx.clearRect(0,0,112,112);octx.strokeStyle='#fff';octx.fillStyle='#fff';
+  octx.lineWidth=9;octx.lineCap='round';octx.lineJoin='round';
+  strokes.forEach(s=>{
+    octx.beginPath();
+    s.forEach((p,i)=>{const X=ox+(p.x-x0)*sc,Y=oy+(p.y-y0)*sc;i?octx.lineTo(X,Y):octx.moveTo(X,Y)});
+    if(s.length===1){octx.arc(ox+(s[0].x-x0)*sc,oy+(s[0].y-y0)*sc,4.5,0,7);octx.fill()}else octx.stroke();
+  });
+  const d=octx.getImageData(0,0,112,112).data,g=new Float32Array(784);
+  let m=0,mx=0,my=0;
+  for(let Y=0;Y<28;Y++)for(let X=0;X<28;X++){
+    let a=0;for(let j=0;j<4;j++)for(let i=0;i<4;i++)a+=d[((Y*4+j)*112+X*4+i)*4+3];
+    const v=a/16/255;g[Y*28+X]=v;m+=v;mx+=v*X;my+=v*Y;
+  }
+  if(!m)return g;
+  const dx=Math.round(14-mx/m),dy=Math.round(14-my/m),o=new Float32Array(784);
+  for(let Y=0;Y<28;Y++)for(let X=0;X<28;X++){const sx=X-dx,sy=Y-dy;if(sx>=0&&sx<28&&sy>=0&&sy<28)o[Y*28+X]=g[sy*28+sx]}
+  return o;
+}
+function bbox(s){let a=1e9,b=-1e9,c=1e9,d=-1e9;s.forEach(p=>{a=Math.min(a,p.x);b=Math.max(b,p.x);c=Math.min(c,p.y);d=Math.max(d,p.y)});return{x0:a,x1:b,y0:c,y1:d}}
+// raggruppa i tratti in cifre in base alla sovrapposizione orizzontale
+function segment(strokes){
+  const items=strokes.map(s=>({s:[s],...bbox(s)})).sort((a,b)=>a.x0-b.x0);
+  const g=[];
+  items.forEach(it=>{
+    const last=g[g.length-1];
+    if(last){
+      const ov=Math.min(last.x1,it.x1)-Math.max(last.x0,it.x0);
+      const thr=0.25*Math.max(8,Math.min(last.x1-last.x0,it.x1-it.x0));
+      const nw=Math.min(last.x1-last.x0,it.x1-it.x0);
+      if(ov>thr||ov>=0.6*nw-2||(it.x1-it.x0<8&&it.y1-it.y0<8&&ov>-6)){last.s.push(...it.s);last.x0=Math.min(last.x0,it.x0);last.x1=Math.max(last.x1,it.x1);last.y0=Math.min(last.y0,it.y0);last.y1=Math.max(last.y1,it.y1);return}
+    }
+    g.push({...it,s:[...it.s]});
+  });
+  // al massimo 2 cifre: unisce i gruppi più vicini
+  while(g.length>4){
+    let bi=0,bd=1e9;for(let i=0;i<g.length-1;i++){const d=g[i+1].x0-g[i].x1;if(d<bd){bd=d;bi=i}}
+    const a=g[bi],b=g.splice(bi+1,1)[0];a.s.push(...b.s);a.x1=Math.max(a.x1,b.x1);
+  }
+  return g.map(x=>x.s);
+}
+function classify(groups){return groups.map(s=>forward(toInput(s)))}
+function best(ps){return ps.map(p=>p.indexOf(Math.max(...p))).join('')}
+// accetta la risposta corretta se ogni cifra ha una probabilità ragionevole
+function judge(strokes,ans){
+  const A=String(ans);let groups=segment(strokes),ps=classify(groups);
+  const fits=ps=>ps.length===A.length&&ps.every((p,i)=>p[+A[i]]>0.08);
+  if(fits(ps))return{ok:true,read:A,ps};
+  // una cifra in meno: prova a dividere un gruppo con più tratti
+  if(groups.length===A.length-1){
+    for(let gi=0;gi<groups.length;gi++){
+      const g=groups[gi];if(g.length<2)continue;
+      const ss=[...g].sort((a,b)=>{const p=bbox(a),q=bbox(b);return(p.x0+p.x1)-(q.x0+q.x1)});
+      for(let k=1;k<ss.length;k++){
+        const gs=[...groups.slice(0,gi),ss.slice(0,k),ss.slice(k),...groups.slice(gi+1)];
+        const t=classify(gs);if(fits(t))return{ok:true,read:A,ps:t};
+      }
+    }
+  }
+  // una cifra in più: prova a unire due gruppi vicini
+  if(groups.length===A.length+1){
+    for(let gi=0;gi<groups.length-1;gi++){
+      const gs=[...groups.slice(0,gi),[...groups[gi],...groups[gi+1]],...groups.slice(gi+2)];
+      const t=classify(gs);if(fits(t))return{ok:true,read:A,ps:t};
+    }
+  }
+  return{ok:false,read:best(ps),ps,partial:ps.length<A.length&&best(ps)===A.slice(0,ps.length)};
+}
+
+/* ---------- lavagna ---------- */
+let strokes=[],cur=null,penSeen=false,timer=null,waited=0,dpr=1;
+function size(){dpr=window.devicePixelRatio||1;const r=pad.getBoundingClientRect();pad.width=r.width*dpr;pad.height=r.height*dpr;redraw()}
+function redraw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,pad.width,pad.height);
+  ctx.strokeStyle=getComputedStyle(document.body).color;ctx.lineWidth=6;ctx.lineCap='round';ctx.lineJoin='round';
+  strokes.forEach(s=>{ctx.beginPath();s.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));if(s.length===1)ctx.lineTo(s[0].x+.1,s[0].y);ctx.stroke()});
+}
+const pt=e=>{const r=pad.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+pad.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='pen')penSeen=true;
+  if(penSeen&&e.pointerType==='touch')return; // ignora il palmo
+  if(cur)return;
+  e.preventDefault();pad.setPointerCapture(e.pointerId);
+  cur={id:e.pointerId,pts:[pt(e)]};strokes.push(cur.pts);clearTimeout(timer);$('hint').style.display='none';
+  if(running&&!t0)startClock();
+  redraw();
+});
+pad.addEventListener('pointermove',e=>{
+  if(!cur||e.pointerId!==cur.id)return;
+  const s=cur.pts,from=s.length-1;
+  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
+  (evs.length?evs:[e]).forEach(c=>s.push(pt(c)));
+  ctx.beginPath();ctx.moveTo(s[from].x,s[from].y);
+  for(let i=from+1;i<s.length;i++)ctx.lineTo(s[i].x,s[i].y);
+  ctx.stroke();
+});
+const up=e=>{if(!cur||e.pointerId!==cur.id)return;cur=null;waited=0;schedule(420)};
+pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);
+function schedule(ms){clearTimeout(timer);timer=setTimeout(check,ms)}
+function clearPad(){strokes=[];cur=null;clearTimeout(timer);redraw()}
+$('clear').onclick=()=>{clearPad();$('read').textContent=running?'':'Prova a scrivere un numero'};
+
+function check(){
+  if(!model||!strokes.length)return;
+  if(teaching){
+    if(tdig<0){$('tmsg').textContent='Prima tocca la cifra che vuoi insegnare.';clearPad();return}
+    const allStrokes=strokes;forward(toInput(allStrokes));
+    samples.push({d:tdig,f:lastFeat});
+    const mine=samples.filter(s=>s.d===tdig);
+    if(mine.length>10)samples.splice(samples.indexOf(mine[0]),1);
+    saveSamples();drawDigs();
+    const n=samples.filter(s=>s.d===tdig).length;
+    $('tmsg').textContent=`Salvato il ${n}° campione del ${tdig}.`+(n<4?' Ancora un paio di volte.':' Basta così, puoi provarlo.');
+    clearPad();return;
+  }
+  if(!running){
+    const r=best(classify(segment(strokes)));
+    $('read').innerHTML='Letto: <b></b>';$('read').querySelector('b').textContent=r;
+    clearPad();return;
+  }
+  const c=cells[idx],res=judge(strokes,c.ans);
+  if(res.ok)right(c);
+  else if(res.partial&&waited<(String(c.ans).length>2?String(c.ans).length*500:700)){waited+=350;schedule(350)}
+  else wrong(c,res.read,'Letto');
+}
+function right(c){c.el.textContent=c.ans;c.el.className='done';clearPad();typed='';$('read').textContent='';next()}
+function wrong(c,r,how){
+  errs++;$('errs').textContent=errs;typed='';
+  $('read').innerHTML=how+' <b></b> — riprova'+(c.hint?'<br><span></span>':'');$('read').querySelector('b').textContent=r||'?';
+  if(c.hint)$('read').querySelector('span').textContent='Trucco: '+c.hint;
+  c.el.textContent=r||'?';c.el.className='bad';
+  setTimeout(()=>{if(cells[idx]===c){c.el.textContent='';c.el.className='cur'}},500);
+  clearPad();
+}
+
+/* ---------- griglia ---------- */
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const sym={'+':'+','-':'−','x':'×'};
+let mode='grid',T=12,P=1,D=1;
+const kOp=()=>({tab:'t',pct:'p',div:'d'})[mode]||op,kN=()=>({tab:T,pct:P,div:D})[mode]??N;
+const R=(a,b)=>a+(Math.random()*(b-a+1)|0),pickOne=a=>a[R(0,a.length-1)];
+const gcd=(a,b)=>b?gcd(b,a%b):a,step=p=>100/gcd(p,100);
+const num=v=>String(v).replace('.',',');
+const PCT=[
+ ()=>{const t=pickOne([[10,10,'sposta la virgola di un posto'],[1,100,'sposta la virgola di due posti'],[5,20,'metà del 10%'],[50,2,'dividi per 2'],[25,4,'metà della metà'],[20,5,'il doppio del 10%'],[2,50,'il doppio dell’1%']]);
+   const b=R(2,99)*t[1]>5000?R(1,50)*t[1]:R(2,99)*t[1];return{lab:`${t[0]}% di ${b}`,prompt:`${t[0]}% di ${b} =`,ans:b*t[0]/100,hint:t[2]}},
+ ()=>{const H={15:'10% + 5%',30:'3 × 10%',35:'25% + 10%',45:'50% − 5%',12:'10% + 2 × 1%',18:'20% − 2%',22:'20% + 2%',40:'4 × 10%',60:'50% + 10%',75:'50% + 25%',4:'4 × 1%',3:'3 × 1%',8:'10% − 2%',90:'tutto meno il 10%',55:'50% + 5%',65:'50% + 15%',24:'25% − 1%',11:'10% + 1%'};
+   const p=+pickOne(Object.keys(H)),s=step(p);let b=R(1,40)*s;while(b<20)b+=s;while(b>5000)b-=s*10;
+   return{lab:`${p}% di ${b}`,prompt:`${p}% di ${b} =`,ans:b*p/100,hint:H[p]}},
+ ()=>{const p=pickOne([10,20,5,15,25,22,30,4,12,40,50,8]),up=Math.random()<.5,s=step(p);let b=R(1,30)*s;while(b<40)b+=s;while(b>3000)b-=s*5;
+   const d=b*p/100;return{lab:`${b} ${up?'+':'−'} ${p}%`,prompt:`${b} ${up?'+':'−'} ${p}% =`,ans:up?b+d:b-d,hint:`calcola il ${p}% (${d}) e ${up?'aggiungilo':'toglilo'}`}},
+ ()=>{const k=R(0,2);
+   if(k===0){const b=R(1,40)*50,t=b*122/100;return{lab:`${t} IVA incl.`,prompt:`${t} con IVA al 22% → imponibile?`,ans:b,hint:'dividi per 1,22'}}
+   const p=pickOne(k===1?[10,20,25,50,40,15,30]:[10,20,25,50]),s=step(p);let b=R(1,30)*s;while(b<40)b+=s;
+   if(k===1){const v=b*(100-p)/100;return{lab:`${v} dopo −${p}%`,prompt:`Scontato del ${p}% costa ${v}: prezzo pieno?`,ans:b,hint:`dividi per ${num((100-p)/100)}`}}
+   const v=b*(100+p)/100;return{lab:`${v} dopo +${p}%`,prompt:`Aumentato del ${p}% vale ${v}: prima?`,ans:b,hint:`dividi per ${num((100+p)/100)}`}},
+];
+const dq=(n,d,hint)=>({lab:`${n} : ${d}`,prompt:`${n} : ${d} =`,ans:n/d,hint});
+const DIV=[
+ ()=>{const a=R(2,10),b=R(2,10);return dq(a*b,b,`${b} × ? = ${a*b}`)},
+ ()=>{const a=R(2,20),b=R(11,20);return Math.random()<.5?dq(a*b,b,`${b} × ? = ${a*b}`):dq(a*b,a,`${a} × ? = ${a*b}`)},
+ null,
+ ()=>{const k=R(0,7);
+   if(k===0){const n=4*R(11,99);return dq(n,4,`metà della metà: ${n/2}, poi ${n/4}`)}
+   if(k===1){const n=8*R(11,60);return dq(n,8,`tre volte a metà: ${n/2} → ${n/4} → ${n/8}`)}
+   if(k===2){const n=5*R(11,199);return dq(n,5,`× 2 e poi : 10 (${n*2} : 10)`)}
+   if(k===3){const n=25*R(3,80);return dq(n,25,`× 4 e poi : 100 (${n*4} : 100)`)}
+   if(k===4){const n=50*R(3,60);return dq(n,50,`× 2 e poi : 100 (${n*2} : 100)`)}
+   if(k<7){const d=k===5?12:15,q=R(13,45),t=Math.floor(q/10)*10,n=d*q;return dq(n,d,`spezza: ${d*t} : ${d} + ${n-d*t} : ${d}`)}
+   const d=pickOne([35,45,15]),n=d*R(12,40);return dq(n,d,`dividi tutti e due per 5: ${n/5} : ${d/5}`)},
+];
+function makeDiv(){
+  const out=[],seen=new Set();
+  if(D===3){
+    while(out.length<20){const d=R(3,9),q=R(3,12),r=R(1,d-1),n=d*q+r;if(seen.has(n+':'+d))continue;seen.add(n+':'+d);
+      out.push({lab:`${n} : ${d} quoziente`,prompt:`${n} : ${d} → quoziente?`,ans:q,hint:`${d} × ${q} = ${d*q}, il più vicino sotto ${n}`},
+               {lab:`${n} : ${d} resto`,prompt:`${n} : ${d} → resto?`,ans:r,hint:`${n} − ${d*q} = ${r}`})}
+    return out;
+  }
+  while(out.length<20){const lv=D===5?[0,1,3][out.length%3]:D-1,q=DIV[lv]();if(seen.has(q.lab))continue;seen.add(q.lab);out.push(q)}
+  return out;
+}
+function makePct(){
+  const out=[],seen=new Set();
+  while(out.length<20){const lv=P===5?out.length%4:P-1,q=PCT[lv]();if(seen.has(q.lab))continue;seen.add(q.lab);out.push(q)}
+  return P===5?shuffle(out):out;
+}
+function buildList(items,cls,cols,title,note,keep){
+  board.className=cls;
+  board.style.gridTemplateColumns=cols;board.style.gridTemplateRows='repeat(10,minmax(0,1fr))';
+  board.innerHTML='';
+  const add=(t,c)=>{const d=document.createElement('div');d.textContent=t;if(c)d.className=c;board.appendChild(d);return d};
+  const list=[];
+  for(let i=0;i<10;i++)[i,i+10].forEach(j=>{const q=items[j];add(q.lab,'qq');list[j]={...q,src:q,el:add(q.peek?q.ans:'',q.peek?'peek':'')}});
+  cells=keep?list.slice().sort((a,b)=>items.indexOf(a.src)-items.indexOf(b.src)):shuffle(list);idx=-1;
+  $('prompt').textContent=title;$('prompt').className=title.length>18?'long':'';$('read').textContent=note;
+}
+function buildTab(){
+  let pairs;
+  if(T){pairs=[...Array(20).keys()].map(i=>[T,i+1])}
+  else{const s=new Set();pairs=[];while(pairs.length<20){const a=11+(Math.random()*10|0),b=2+(Math.random()*19|0),k=a+'x'+b;if(!s.has(k)){s.add(k);pairs.push([a,b])}}}
+  buildList(pairs.map(([a,b])=>({lab:`${a} × ${b}`,prompt:`${a} × ${b} =`,ans:a*b,peek:!!T})),'tab','minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr)',
+    T?`Tabellina del ${T}`:'Tabelline miste',T?'Ripassala, poi premi Inizia':'Premi Inizia');
+}
+function buildResto(){
+  board.className='tab pct';
+  board.style.gridTemplateColumns='minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)';board.style.gridTemplateRows='repeat(11,minmax(0,1fr))';
+  board.innerHTML='';cells=[];
+  const add=(t,c)=>{const d=document.createElement('div');d.textContent=t;if(c)d.className=c;board.appendChild(d);return d};
+  add('Divisione','op');add('Quoziente','h');add('Resto','h');
+  const seen=new Set();
+  while(cells.length<20){
+    const d=R(3,9),q=R(3,12),r=R(1,d-1),n=d*q+r;if(seen.has(n+':'+d))continue;seen.add(n+':'+d);
+    add(`${n} : ${d}`,'qq');
+    cells.push({prompt:`${n} : ${d} = ? resto …`,ans:q,hint:`${d} × ${q} = ${d*q} è il più vicino sotto ${n}`,el:add('')},
+               {prompt:`${n} : ${d} = ${q} resto ?`,ans:r,hint:`${n} − ${d*q} = ${r}`,el:add('')});
+  }
+  idx=-1;$('prompt').textContent='Divisioni col resto';$('prompt').className='long';$('read').textContent='Per ogni divisione: prima il quoziente, poi il resto';
+}
+function buildDiv(){
+  if(D===3)return buildResto();
+  const names=['','Tabelline al contrario','Tabelline fino al 20','Divisioni col resto','Trucchi per dividere','Divisioni miste'];
+  buildList(makeDiv(),'tab pct','minmax(0,2fr) minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)',names[D],'Se sbagli ti mostro il trucco',D===3);
+}
+function buildPct(){
+  const names=['','Mattoni','Combinazioni','Aumenti e sconti','Scorporo e prezzo pieno','Percentuali miste'];
+  buildList(makePct(),'tab pct','minmax(0,2fr) minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)',names[P],'Se sbagli ti mostro il trucco');
+}
+function build(){
+  if(mode==='tab')return buildTab();
+  if(mode==='pct')return buildPct();
+  if(mode==='div')return buildDiv();
+  board.className='';$('prompt').className='';
+  const digits=shuffle([...Array(10).keys()]).slice(0,N);
+  cols=digits;
+  rows=op==='-'?shuffle([...Array(10).keys()].map(v=>v+10)).slice(0,N):shuffle([...Array(10).keys()]).slice(0,N);
+  board.style.gridTemplateColumns=`repeat(${N+1},minmax(0,1fr))`;board.style.gridTemplateRows=`repeat(${N+1},minmax(0,1fr))`;
+  board.innerHTML='';cells=[];
+  const add=(t,c)=>{const d=document.createElement('div');d.textContent=t;if(c)d.className=c;board.appendChild(d);return d};
+  add(sym[op],'op');cols.forEach(v=>add(v,'h'));
+  rows.forEach(r=>{add(r,'h');cols.forEach(c=>{
+    const ans=op==='+'?r+c:op==='-'?r-c:r*c;
+    cells.push({r,c,ans,el:add('')});
+  })});
+  idx=-1;$('prompt').textContent='Pronto?';
+}
+function next(){
+  idx++;
+  if(idx>=cells.length)return finish();
+  if(idx===0)cells.forEach(c=>{if(c.el.className==='peek'){c.el.textContent='';c.el.className=''}});
+  const c=cells[idx];c.el.className='cur';
+  $('prompt').textContent=c.prompt||`${c.r} ${sym[op]} ${c.c} =`;
+  $('prompt').className=c.prompt&&c.prompt.length>14?'long':'';
+}
+function fmt(ms){const s=ms/1000,m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(1).padStart(4,'0')}
+function startClock(){t0=performance.now();tick=setInterval(()=>$('time').textContent=fmt(performance.now()-t0),100)}
+function start(){
+  typed='';build();running=true;t0=0;errs=0;$('errs').textContent='0';$('time').textContent='0:00.0';
+  clearInterval(tick);clearPad();$('read').textContent='Il tempo parte al primo tratto';$('start').textContent='Ricomincia';next();
+}
+function finish(){
+  running=false;clearInterval(tick);const ms=performance.now()-t0;$('time').textContent=fmt(ms);
+  const key='griglie100:'+kOp()+kN();let prev=null;
+  try{prev=JSON.parse(localStorage.getItem(key))}catch(e){}
+  const rec=!prev||ms<prev;
+  const before=unlockedUpTo(mode);
+  const entry={t:Date.now(),op:kOp(),n:kN(),ms:Math.round(ms),err:errs};
+  history.push(entry);saveHist();
+  const L=LV[mode][lv],after=unlockedUpTo(mode),ok=passed(entry,L);
+  $('endgoal').className=after>before?'rec':'';
+  $('endgoal').textContent=after>before?`Livello sbloccato: ${LV[mode][after][2]}! «Nuova griglia» parte da lì.`:
+    ok?(lv===LV[mode].length-1?'Obiettivo superato':`Obiettivo superato (${Math.min(passes(L),NEED[mode])}/${NEED[mode]})`):
+    `Obiettivo: massimo 1 errore e sotto ${fmtT(L[3])}`;
+  if(after>before)setLevel(after);
+  fillLevels();
+  if(rec)try{localStorage.setItem(key,JSON.stringify(ms))}catch(e){}
+  $('endtime').textContent=fmt(ms);
+  $('enderr').textContent=errs===0?'Nessun errore':errs===1?'1 errore':errs+' errori';
+  $('endbest').textContent=rec?(prev?'Nuovo record! (prima '+fmt(prev)+')':'Primo tempo registrato'):'Record: '+fmt(prev);
+  $('endbest').className=rec?'rec':'';
+  $('prompt').textContent='Finito!';$('start').textContent='Inizia';$('end').classList.add('on');
+}
+let teaching=false,tdig=-1;
+function drawDigs(){
+  $('digs').innerHTML=[...Array(10).keys()].map(d=>{const n=samples.filter(s=>s.d===d).length;
+    return `<button data-d="${d}" aria-pressed="${d===tdig}">${d}${n?`<small>${n}</small>`:''}</button>`}).join('');
+}
+$('digs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tdig=+b.dataset.d;drawDigs();
+  $('tmsg').textContent=`Scrivi il ${tdig} nel riquadro, come lo scrivi di solito.`});
+$('treset').onclick=()=>{if(tdig<0)return;samples=samples.filter(s=>s.d!==tdig);saveSamples();drawDigs();$('tmsg').textContent=`Campioni del ${tdig} cancellati.`};
+$('teachbtn').onclick=()=>{
+  teaching=!teaching;$('teachbtn').setAttribute('aria-pressed',teaching);$('teach').hidden=!teaching;applyInput();
+  $('teachbtn').hidden=!teaching;
+  if(teaching){running=false;clearInterval(tick);$('start').textContent='Inizia';build();$('prompt').textContent='Insegna';$('read').textContent='';drawDigs()}
+  else{reset()}
+  clearPad();size();
+};
+/* ---------- livelli ---------- */
+const S=60000,fmtT=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const LV={
+ grid:[['+',5,'Addizioni 5×5',1*S],['+',10,'Addizioni 10×10',3.5*S],['-',5,'Sottrazioni 5×5',1.25*S],['-',10,'Sottrazioni 10×10',4*S],['x',5,'Moltiplicazioni 5×5',1.25*S],['x',10,'Moltiplicazioni 10×10',4*S]],
+ tab:[...[...Array(19).keys()].map(i=>['t',i+2,`Tabellina del ${i+2}`,i+2<=10?1*S:1.5*S]),['t',0,'Tabelline miste 11–20',2.5*S]],
+ pct:[['p',1,'Mattoni (10%, 5%, 1%…)',2*S],['p',2,'Combinazioni',2.5*S],['p',3,'Aumenti e sconti',2.5*S],['p',4,'Scorporo e prezzo pieno',3*S],['p',5,'Misto',3*S]],
+ div:[['d',1,'Tabelline al contrario',1.5*S],['d',2,'Tabelline fino al 20',2*S],['d',3,'Col resto',2*S],['d',4,'Trucchi (: 4, : 5, : 25…)',2.5*S],['d',5,'Misto',2.5*S]],
+};
+const NEED={grid:3,tab:2,pct:3,div:3};
+const passed=(r,l)=>r.err<=1&&r.ms<=l[3];
+const passes=l=>history.filter(r=>r.op===l[0]&&r.n===l[1]&&passed(r,l)).length;
+function unlockedUpTo(m){const L=LV[m];let i=0;while(i<L.length-1&&passes(L[i])>=NEED[m])i++;return i}
+let lv=0;
+function setLevel(i){const l=LV[mode][i];lv=i;
+  if(mode==='grid'){op=l[0];N=l[1]}else if(mode==='tab')T=l[1];else if(mode==='pct')P=l[1];else D=l[1]}
+function fillLevels(){
+  const top=unlockedUpTo(mode);
+  $('lvsel').innerHTML=LV[mode].map((l,i)=>`<option value="${i}" ${i>top?'disabled':''}>${i+1} · ${l[2]}${i>top?' — bloccato':''}</option>`).join('');
+  $('lvsel').value=lv;
+}
+function goalText(){const l=LV[mode][lv],k=Math.min(passes(l),NEED[mode]),last=lv===LV[mode].length-1;
+  return `Obiettivo: massimo 1 errore e sotto ${fmtT(l[3])}`+(last?'':` · superate ${k}/${NEED[mode]}`)}
+function reset(){running=false;clearInterval(tick);$('time').textContent='0:00.0';$('errs').textContent='0';$('start').textContent='Inizia';build();$('read').textContent=goalText()}
+
+/* ---------- storico ---------- */
+const HKEY='griglie100:storico';
+let history=[];
+try{history=JSON.parse(localStorage.getItem(HKEY))||[]}catch(e){}
+function saveHist(){try{localStorage.setItem(HKEY,JSON.stringify(history))}catch(e){}}
+const PN=['','Mattoni','Combinazioni','Aumenti e sconti','Scorporo e prezzo pieno','Misto'];
+const DN=['','Tabelline al contrario','Tabelline fino al 20','Col resto','Trucchi','Misto'];
+const lbl=(o,n)=>o==='d'?`÷ ${DN[n]}`:o==='p'?`% ${PN[n]}`:o==='t'?(n?`Tabellina del ${n}`:'Tabelline miste'):`${sym[o]} ${n}×${n}`;
+const day=t=>{const d=new Date(t);return d.toLocaleDateString('it-IT',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})};
+function renderHist(){
+  const b=$('histbody');
+  if(!history.length){b.innerHTML='<p class="empty">Ancora nessuna griglia completata. I risultati compaiono qui a fine partita.</p>';return}
+  const cur=history.filter(r=>r.op===kOp()&&r.n===kN());
+  let html=`<h3>Ultime partite: ${lbl(kOp(),kN())}</h3>`;
+  if(cur.length){
+    const last=cur.slice(-20),mx=Math.max(...last.map(r=>r.ms)),mn=Math.min(...cur.map(r=>r.ms));
+    html+='<div class="bars">'+last.map(r=>`<div class="${r.ms===mn?'best':''}" style="height:${Math.max(3,r.ms/mx*100)}%" title="${day(r.t)}"><span>${fmt(r.ms)}</span></div>`).join('')+'</div>';
+  }else html+='<p class="empty">Nessuna partita con questa scelta: cambiala dalla barra in alto.</p>';
+  const combos=[];const seen=new Set();
+  history.forEach(r=>{const k=r.op+'|'+r.n;if(seen.has(k))return;seen.add(k);combos.push({o:r.op,n:r.n,rs:history.filter(x=>x.op===r.op&&x.n===r.n)})});
+  html+='<h3>Riepilogo</h3><table><thead><tr><th>Esercizio</th><th class="n">Partite</th><th class="n">Record</th><th class="n">Media ultime 5</th></tr></thead><tbody>'+
+    combos.map(c=>{const l5=c.rs.slice(-5);return `<tr><td>${lbl(c.o,c.n)}</td><td class="n">${c.rs.length}</td><td class="n">${fmt(Math.min(...c.rs.map(r=>r.ms)))}</td><td class="n">${fmt(l5.reduce((a,r)=>a+r.ms,0)/l5.length)}</td></tr>`}).join('')+'</tbody></table>';
+  html+='<h3>Tutte le partite</h3><table><thead><tr><th>Quando</th><th>Esercizio</th><th class="n">Tempo</th><th class="n">Errori</th></tr></thead><tbody>'+
+    history.slice().reverse().slice(0,100).map(r=>`<tr><td>${day(r.t)}</td><td>${lbl(r.op,r.n)}</td><td class="n">${fmt(r.ms)}</td><td class="n">${r.err}</td></tr>`).join('')+'</tbody></table>';
+  b.innerHTML=html;
+}
+let delArmed=false;
+$('histbtn').onclick=()=>{renderHist();delArmed=false;$('histdel').textContent='Cancella storico';$('hmsg').textContent='Salvato su questo dispositivo';$('hist').classList.add('on')};
+$('histclose').onclick=()=>$('hist').classList.remove('on');
+$('hist').addEventListener('click',e=>{if(e.target.id==='hist')$('hist').classList.remove('on')});
+$('histdel').onclick=()=>{
+  if(!delArmed){delArmed=true;$('histdel').textContent='Sì, cancella tutto';$('hmsg').textContent='Si bloccano anche i livelli. Tocca di nuovo per confermare';return}
+  history=[];saveHist();delArmed=false;setLevel(0);fillLevels();reset();$('histdel').textContent='Cancella storico';$('hmsg').textContent='Storico cancellato';renderHist();
+};
+/* ---------- menu ---------- */
+const closeMenu=()=>{$('menu').hidden=true;$('menubtn').setAttribute('aria-expanded','false')};
+$('menubtn').onclick=e=>{e.stopPropagation();const o=$('menu').hidden;$('menu').hidden=!o;$('menubtn').setAttribute('aria-expanded',o)};
+document.addEventListener('click',e=>{if(!e.target.closest('.mwrap'))closeMenu()});
+$('menu').addEventListener('click',()=>closeMenu());
+$('teachmenu').onclick=()=>{if(!teaching)$('teachbtn').click()};
+
+/* ---------- tastiera (anche tastierino numerico) ---------- */
+let typed='';
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if($('hist').classList.contains('on')||$('end').classList.contains('on')){
+    if(e.key==='Escape')$('hist').classList.remove('on');
+    if(e.key==='Enter'&&$('end').classList.contains('on')){e.preventDefault();$('again').click()}
+    return;
+  }
+  if(e.key==='Escape'){closeMenu();return}
+  if(teaching)return;
+  if(!running){if(e.key==='Enter'){e.preventDefault();start()}return}
+  if(/^[0-9]$/.test(e.key)||e.key==='Backspace'){e.preventDefault();press(e.key)}
+});
+function press(k){
+  if(teaching)return;
+  if(!running){if(/^[0-9]$/.test(k)){start();}else return}
+  const c=cells[idx];if(!c)return;
+  if(/^[0-9]$/.test(k)){
+    if(!t0)startClock();clearPad();
+    typed+=k;const A=String(c.ans);
+    $('read').innerHTML='Digitato: <b></b>';$('read').querySelector('b').textContent=typed;c.el.textContent=typed;
+    if(typed===A)right(c);else if(typed.length>=A.length)wrong(c,typed,'Digitato');
+  }else{
+    typed=k==='C'?'':typed.slice(0,-1);c.el.textContent=typed;$('read').textContent=typed?'Digitato: '+typed:'';
+  }
+}
+/* ---------- tastierino a schermo ---------- */
+const mq=matchMedia('(max-width:700px), (pointer:coarse) and (max-width:900px) and (orientation:portrait)');
+let inputMode=null;try{inputMode=localStorage.getItem('griglie100:input')}catch(e){}
+if(!inputMode)inputMode=mq.matches?'np':'pen';
+function applyInput(){
+  document.body.classList.toggle('np',inputMode==='np'&&!teaching);
+  $('inputmenu').textContent=inputMode==='np'?'Scrivi col pennino':'Usa il tastierino a schermo';
+  requestAnimationFrame(size);
+}
+$('inputmenu').onclick=()=>{inputMode=inputMode==='np'?'pen':'np';try{localStorage.setItem('griglie100:input',inputMode)}catch(e){}applyInput()};
+$('numpad').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();press(b.dataset.k)});
+applyInput();
+
+$('start').onclick=()=>{if(teaching)$('teachbtn').click();start()};
+$('again').onclick=()=>{$('end').classList.remove('on');start()};
+const pick=(grp,attr,fn)=>$(grp).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  $(grp).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset[attr]);
+  reset();});
+pick('modes','m',v=>{mode=v;setLevel(unlockedUpTo(v));fillLevels()});
+$('lvsel').onchange=()=>{setLevel(+$('lvsel').value);reset();$('lvsel').blur()};
+
+new ResizeObserver(size).observe(pad.parentElement);
+setLevel(unlockedUpTo(mode));fillLevels();reset();
+}
+</script>
+<script>if("serviceWorker" in navigator)try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}</script>
+</body>
+</html>

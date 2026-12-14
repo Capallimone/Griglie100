@@ -1,0 +1,12 @@
+GRIGLIE DA 100 - versione installabile (PWA)
+
+1. Su github.com crea un nuovo repository pubblico, ad esempio "griglie100".
+2. Nella pagina del repository: "uploading an existing file", trascina TUTTI i file
+   di questa cartella (non lo zip) e premi "Commit changes".
+3. Settings > Pages > Build and deployment: Source "Deploy from a branch",
+   Branch "main" e cartella "/ (root)", poi Save.
+4. Dopo un paio di minuti l'app è su https://TUO-UTENTE.github.io/griglie100/
+5. Aprila con Chrome sul telefono o sul tablet: menu (tre puntini) > "Installa app".
+
+Aggiornamenti: carica di nuovo i file modificati (di solito solo index.html).
+L'app li prende da sola alla prima apertura con internet.
