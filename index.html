@@ -58,6 +58,7 @@ h1 span{color:var(--red)}
     <button id="menubtn" class="hb" aria-expanded="false" aria-controls="menu">Menu</button>
     <div id="menu" hidden>
       <button id="histbtn">Storico</button>
+      <button id="intromenu">Come funziona</button>
       <button id="inputmenu">Usa il tastierino a schermo</button>
       <button id="teachmenu">Insegna la scrittura</button>
     </div>
@@ -147,6 +148,69 @@ body.np main{grid-template-rows:minmax(0,1fr) auto}
 .card .rec{color:var(--red);font-weight:800}
 .card button{margin-top:16px;width:100%;min-height:52px;border-radius:12px;border:0;background:var(--red);color:#fff;font-weight:800;font-size:18px;cursor:pointer}
 </style>
+<style>
+#intro{position:fixed;inset:0;z-index:20;background:var(--band);color:#fff;display:none;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 0 max(16px,env(safe-area-inset-bottom))}
+#intro.on{display:flex}
+.slides{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;min-height:0}
+.slides::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:16px 28px;text-align:center;overflow-y:auto}
+.slide h2{font-size:clamp(28px,6vw,46px);line-height:1.05;margin:0;max-width:16em}
+.slide h2 span{color:var(--red)}
+.slide p{font-size:17px;line-height:1.5;margin:0;max-width:30em;color:#d9defa}
+.slide ul{list-style:none;padding:0;margin:0;display:grid;gap:10px;width:min(460px,100%);text-align:left}
+.slide li{background:#ffffff14;border-radius:12px;padding:12px 14px;font-size:16px;line-height:1.4;color:#d9defa}
+.slide li b{color:#fff;display:block;font-size:17px}
+.art{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(220px,45vw)}
+.art i{aspect-ratio:1;border-radius:10px;background:#fff;display:grid;place-items:center;font:800 clamp(14px,4vw,22px) "M PLUS Rounded 1c",sans-serif;color:var(--band);font-style:normal}
+.art i.h{background:#3a4a8f;color:#fff}.art i.o{background:var(--red);color:#fff}.art i.c{background:var(--hi);box-shadow:inset 0 0 0 3px var(--red)}
+.meter{width:min(360px,100%);background:#ffffff14;border-radius:14px;padding:14px;text-align:left;font-size:15px;color:#d9defa}
+.meter div{height:12px;border-radius:6px;background:#ffffff22;margin-top:8px;overflow:hidden}.meter div i{display:block;height:100%;width:66%;background:var(--red)}
+.inav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 20px 0}
+.inav button{min-height:52px;min-width:110px;border-radius:12px;border:2px solid #ffffff55;background:none;color:#fff;font-weight:800;font-size:17px;cursor:pointer;padding:0 18px}
+.inav .go{background:var(--red);border-color:var(--red)}
+.inav button[disabled]{visibility:hidden}
+.dots{display:flex;gap:8px}.dots i{width:10px;height:10px;border-radius:50%;background:#ffffff44}.dots i.on{background:#fff}
+#skip{position:absolute;top:max(14px,env(safe-area-inset-top));right:16px;background:none;border:0;color:#c3c9ee;font-weight:800;font-size:16px;min-height:44px;padding:0 8px;cursor:pointer}
+</style>
+<div id="intro" role="dialog" aria-modal="true" aria-label="Come funziona">
+  <button id="skip">Salta</button>
+  <div class="slides" id="slides">
+    <section class="slide">
+      <div class="art"><i class="o">+</i><i class="h">3</i><i class="h">7</i><i class="h">5</i><i class="h">4</i><i>7</i><i>11</i><i class="c"></i><i class="h">8</i><i></i><i></i><i></i><i class="h">2</i><i></i><i></i><i></i></div>
+      <h2>Griglie da <span>100</span></h2>
+      <p>Allena il calcolo a mente con pochi minuti al giorno. Il metodo è quello delle 100 caselle di Hideo Kageyama: esercizi brevi, ripetuti spesso, contro il cronometro.</p>
+    </section>
+    <section class="slide">
+      <h2>Quattro modi di allenarti</h2>
+      <ul>
+        <li><b>Griglie</b>Addizioni, sottrazioni e moltiplicazioni: incroci riga e colonna e scrivi il risultato.</li>
+        <li><b>Tabelline</b>Dal 2 fino al 20. Prima la ripassi, poi rispondi in ordine sparso.</li>
+        <li><b>% Percentuali</b>Dal 10% di un numero fino a sconti e scorporo dell’IVA.</li>
+        <li><b>÷ Divisioni</b>Tabelline al contrario, divisioni col resto e trucchi per dividere.</li>
+      </ul>
+    </section>
+    <section class="slide">
+      <h2>Come rispondi</h2>
+      <ul>
+        <li><b>Col pennino</b>Sul tablet scrivi il numero nel riquadro: l’app riconosce le cifre e passa alla casella dopo.</li>
+        <li><b>Col tastierino</b>Sul telefono compare un tastierino a schermo. Puoi cambiare dal Menu.</li>
+        <li><b>Con la tastiera</b>Al computer scrivi i numeri e basta. Invio fa partire una nuova partita.</li>
+      </ul>
+      <p>Se una tua cifra non viene letta bene: Menu → Insegna la scrittura.</p>
+    </section>
+    <section class="slide">
+      <div class="meter">Obiettivo: massimo 1 errore e sotto 1:00<br>Superate 2/3<div><i></i></div></div>
+      <h2>Livelli da sbloccare</h2>
+      <p>All’inizio è aperto solo il livello più semplice. Supera l’obiettivo di tempo, con al massimo un errore, per qualche partita e si apre il livello successivo. I tuoi tempi restano nello Storico, sul tuo dispositivo.</p>
+    </section>
+  </div>
+  <div class="inav">
+    <button id="iprev">Indietro</button>
+    <div class="dots" id="idots"></div>
+    <button id="inext" class="go">Avanti</button>
+  </div>
+</div>
+
 <div id="end" role="dialog" aria-modal="true" aria-labelledby="endt">
   <div class="card">
     <h2 id="endt">Griglia finita</h2>
@@ -534,6 +598,7 @@ $('digs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 $('treset').onclick=()=>{if(tdig<0)return;samples=samples.filter(s=>s.d!==tdig);saveSamples();drawDigs();$('tmsg').textContent=`Campioni del ${tdig} cancellati.`};
 $('teachbtn').onclick=()=>{
   teaching=!teaching;$('teachbtn').setAttribute('aria-pressed',teaching);$('teach').hidden=!teaching;applyInput();
+
   $('teachbtn').hidden=!teaching;
   if(teaching){running=false;clearInterval(tick);$('start').textContent='Inizia';build();$('prompt').textContent='Insegna';$('read').textContent='';drawDigs()}
   else{reset()}
@@ -608,6 +673,12 @@ $('teachmenu').onclick=()=>{if(!teaching)$('teachbtn').click()};
 let typed='';
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if($('intro').classList.contains('on')){
+    if(e.key==='ArrowRight'||e.key==='Enter'){e.preventDefault();$('inext').click()}
+    else if(e.key==='ArrowLeft'){e.preventDefault();$('iprev').click()}
+    else if(e.key==='Escape')closeIntro();
+    return;
+  }
   if($('hist').classList.contains('on')||$('end').classList.contains('on')){
     if(e.key==='Escape')$('hist').classList.remove('on');
     if(e.key==='Enter'&&$('end').classList.contains('on')){e.preventDefault();$('again').click()}
@@ -654,6 +725,21 @@ $('lvsel').onchange=()=>{setLevel(+$('lvsel').value);reset();$('lvsel').blur()};
 
 new ResizeObserver(size).observe(pad.parentElement);
 setLevel(unlockedUpTo(mode));fillLevels();reset();
+/* ---------- schermate iniziali ---------- */
+const slides=$('slides'),NS=slides.children.length;let si=0;
+$('idots').innerHTML='<i></i>'.repeat(NS);
+function showSlide(i){si=Math.max(0,Math.min(NS-1,i));slides.children[si].scrollIntoView({behavior:'smooth',block:'nearest',inline:'start'});mark()}
+function mark(){[...$('idots').children].forEach((d,k)=>d.className=k===si?'on':'');$('iprev').disabled=si===0;$('inext').textContent=si===NS-1?'Inizia':'Avanti'}
+slides.addEventListener('scroll',()=>{const i=Math.round(slides.scrollLeft/slides.clientWidth);if(i!==si){si=i;mark()}},{passive:true});
+function openIntro(){$('intro').classList.add('on');si=0;slides.scrollLeft=0;mark()}
+function closeIntro(){$('intro').classList.remove('on');try{localStorage.setItem('griglie100:intro','1')}catch(e){}requestAnimationFrame(size)}
+$('inext').onclick=()=>si===NS-1?closeIntro():showSlide(si+1);
+$('iprev').onclick=()=>showSlide(si-1);
+$('skip').onclick=closeIntro;
+$('intromenu').onclick=openIntro;
+let seen=null;try{seen=localStorage.getItem('griglie100:intro')}catch(e){}
+if(!seen)openIntro();
+
 }
 </script>
 <script>if("serviceWorker" in navigator)try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}</script>
