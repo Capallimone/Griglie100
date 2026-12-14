@@ -42,6 +42,9 @@ h1 span{color:var(--red)}
 #menu[hidden]{display:none}
 #menu button{border:0;background:none;text-align:left;min-height:46px;padding:0 12px;border-radius:8px;font-weight:800;cursor:pointer}
 #menu button:hover{background:var(--hi)}
+#menu .ver{padding:8px 12px 4px;font-size:13px;color:var(--soft);border-top:1px solid var(--line);margin-top:4px}
+#toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-20px);z-index:30;background:var(--red);color:#fff;box-shadow:0 6px 20px #0005;padding:10px 18px;border-radius:999px;font-weight:800;font-size:15px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
 .stat{font-variant-numeric:tabular-nums;font-weight:800;font-size:20px;min-width:4.5em;text-align:right}
 .stat small{display:block;font-size:12px;font-weight:500;opacity:.7;line-height:1}
 </style>
@@ -61,6 +64,7 @@ h1 span{color:var(--red)}
       <button id="intromenu">Come funziona</button>
       <button id="inputmenu">Usa il tastierino a schermo</button>
       <button id="teachmenu">Insegna la scrittura</button>
+      <div class="ver" id="vermenu"></div>
     </div>
   </div>
   <div class="stat"><small>tempo</small><span id="time">0:00.0</span></div>
@@ -86,7 +90,8 @@ main{flex:1 1 auto;min-height:0;display:grid;gap:12px;padding:12px 14px max(12px
 .side{display:flex;flex-direction:column;gap:10px;min-height:0}
 .padbox{flex:1 1 auto;min-height:110px}
 .btns{flex:none}
-.q{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.q{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+#prompt{flex:none;max-width:100%}
 #prompt{font-size:clamp(30px,6vmin,56px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
 #read{color:var(--soft);font-size:16px;text-align:right}
 #read b{color:var(--red)}
@@ -156,6 +161,7 @@ body.np main{grid-template-rows:minmax(0,1fr) auto}
 .slide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:16px 28px;text-align:center;overflow-y:auto}
 .slide h2{font-size:clamp(28px,6vw,46px);line-height:1.05;margin:0;max-width:16em}
 .slide h2 span{color:var(--red)}
+.slide .iver{font-size:14px;color:#9aa3cf;margin-top:-12px}
 .slide p{font-size:17px;line-height:1.5;margin:0;max-width:30em;color:#d9defa}
 .slide ul{list-style:none;padding:0;margin:0;display:grid;gap:10px;width:min(460px,100%);text-align:left}
 .slide li{background:#ffffff14;border-radius:12px;padding:12px 14px;font-size:16px;line-height:1.4;color:#d9defa}
@@ -178,6 +184,7 @@ body.np main{grid-template-rows:minmax(0,1fr) auto}
     <section class="slide">
       <div class="art"><i class="o">+</i><i class="h">3</i><i class="h">7</i><i class="h">5</i><i class="h">4</i><i>7</i><i>11</i><i class="c"></i><i class="h">8</i><i></i><i></i><i></i><i class="h">2</i><i></i><i></i><i></i></div>
       <h2>Griglie da <span>100</span></h2>
+      <p class="iver" id="introver"></p>
       <p>Allena il calcolo a mente con pochi minuti al giorno. Il metodo è quello delle 100 caselle di Hideo Kageyama: esercizi brevi, ripetuti spesso, contro il cronometro.</p>
     </section>
     <section class="slide">
@@ -211,6 +218,7 @@ body.np main{grid-template-rows:minmax(0,1fr) auto}
   </div>
 </div>
 
+<div id="toast" role="status"></div>
 <div id="end" role="dialog" aria-modal="true" aria-labelledby="endt">
   <div class="card">
     <h2 id="endt">Griglia finita</h2>
@@ -737,6 +745,13 @@ $('inext').onclick=()=>si===NS-1?closeIntro():showSlide(si+1);
 $('iprev').onclick=()=>showSlide(si-1);
 $('skip').onclick=closeIntro;
 $('intromenu').onclick=openIntro;
+/* ---------- versione ---------- */
+const APP_VERSION='1.1',APP_DATE='14 dicembre 2026';
+$('vermenu').textContent=`Versione ${APP_VERSION} · ${APP_DATE}`;
+$('introver').textContent=`Versione ${APP_VERSION}`;
+let lastVer=null;try{lastVer=localStorage.getItem('griglie100:versione');localStorage.setItem('griglie100:versione',APP_VERSION)}catch(e){}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),2800)}
+setTimeout(()=>toast(lastVer&&lastVer!==APP_VERSION?`Aggiornata alla versione ${APP_VERSION}`:`Griglie da 100 · versione ${APP_VERSION}`),400);
 let seen=null;try{seen=localStorage.getItem('griglie100:intro')}catch(e){}
 if(!seen)openIntro();
 
