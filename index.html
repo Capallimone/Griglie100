@@ -44,7 +44,9 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-o
 </div>
 <style>
 header{background:var(--band);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 16px}
-@media (max-width:600px){header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;padding:8px 10px;gap:8px}h1{display:none}#modes{grid-area:1/1/2/3;justify-content:space-between}#modes button{flex:1 1 auto;min-width:0;padding:0 6px;font-size:15px}#lvsel{font-size:15px;padding:0 6px}.mwrap{grid-area:1/3/2/4}#lvsel{grid-area:2/1/3/3;width:100%}.stat{grid-area:2/3/3/4;align-self:start;font-size:16px;line-height:1.15;min-width:0;text-align:right}header .stat small{display:none}header .stat+.stat{align-self:end}#errs::after{content:' errori';font-size:12px;font-weight:500;opacity:.75}.seg button{min-width:40px;font-size:16px;padding:0 8px}.hb{padding:0 10px}main{padding:8px 10px max(8px,env(safe-area-inset-bottom));gap:8px}.side{gap:8px}#read{font-size:13px}}
+#goalbar{flex:1 1 100%;font-size:13px;line-height:1.3;color:#c3c9ee;margin-top:-4px}
+#goalbar b{color:#fff}
+@media (max-width:600px){header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;padding:8px 10px;gap:8px}h1{display:none}#modes{grid-area:1/1/2/3;justify-content:space-between}#modes button{flex:1 1 auto;min-width:0;padding:0 6px;font-size:15px}#lvsel{font-size:15px;padding:0 6px}.mwrap{grid-area:1/3/2/4}#lvsel{grid-area:2/1/3/3;width:100%}#goalbar{grid-column:1/-1;margin-top:-2px;font-size:12px}.stat{grid-area:2/3/3/4;align-self:start;font-size:16px;line-height:1.15;min-width:0;text-align:right}header .stat small{display:none}header .stat+.stat{align-self:end}#errs::after{content:' errori';font-size:12px;font-weight:500;opacity:.75}.seg button{min-width:40px;font-size:16px;padding:0 8px}.hb{padding:0 10px}main{padding:8px 10px max(8px,env(safe-area-inset-bottom));gap:8px}.side{gap:8px}#read{font-size:13px}}
 h1{font-size:22px;font-weight:800;margin:0 auto 0 0;line-height:1.05}
 h1 span{color:var(--red)}
 .seg{display:flex;background:#ffffff1f;border-radius:12px;padding:3px}
@@ -86,6 +88,7 @@ h1 span{color:var(--red)}
   </div>
   <div class="stat"><small>tempo</small><span id="time">0:00.0</span></div>
   <div class="stat"><small>errori</small><span id="errs">0</span></div>
+  <div id="goalbar"></div>
 </header>
 
 <style>
@@ -100,6 +103,13 @@ main{flex:1 1 auto;min-height:0;display:grid;gap:12px;padding:12px 14px max(12px
 #board .done{color:var(--ok)}
 #board .bad{background:var(--red);color:#fff}
 #board.veil>div:not(.op){filter:blur(7px)}
+#solo{display:none}
+body.solo #board,body.solo #prompt{display:none}
+body.solo #solo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;height:100%;background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:16px}
+#soloprog{color:var(--soft);font-weight:800;font-size:15px}
+#soloq{font-size:clamp(40px,11vmin,96px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;text-align:center}
+#soloans{min-width:3.2ch;min-height:1.2em;text-align:center;font-size:clamp(36px,10vmin,84px);font-weight:800;line-height:1.1;border-bottom:5px solid var(--red);font-variant-numeric:tabular-nums}
+#soloans.bad{color:var(--red)}
 #board .qq{background:var(--band);color:#fff;font-size:clamp(11px,2.3vmin,22px)}
 #board .peek{color:var(--soft);opacity:.55}
 #board.pct .qq{font-size:clamp(10px,2vmin,18px);padding:0 4px;text-align:center}
@@ -143,7 +153,7 @@ body.np main{grid-template-rows:minmax(0,1fr) auto}
 .btns .go{background:var(--red);border-color:var(--red);color:#fff}
 </style>
 <main>
-  <div class="boardwrap"><div id="board"></div></div>
+  <div class="boardwrap"><div id="board"></div><div id="solo"><div id="soloprog"></div><div id="soloq"></div><div id="soloans"></div></div></div>
   <section class="side">
     <div class="q"><div id="prompt">Pronto?</div><div id="read">Carico il riconoscitore…</div></div>
     <div id="teach" hidden>
@@ -312,7 +322,7 @@ fetch('model.json').then(r=>r.json()).then(m=>{
     const W=new Float32Array(q.length);for(let k=0;k<q.length;k++)W[k]=q[k]*m['s'+i];
     L.push({W,b:Float32Array.from(m['b'+i]),n:m['shape'+i][0],o:m['shape'+i][1]});
   }
-  model=L;if(!running&&!teaching)$('read').textContent=goalText();
+  model=L;
 }).catch(()=>{$('read').textContent='Riconoscitore non disponibile'});
 
 function forward(x){
@@ -483,7 +493,8 @@ function wrong(c,r,how){
   $('read').innerHTML=how+' <b></b> — riprova'+(c.hint?'<br><span></span>':'');$('read').querySelector('b').textContent=r||'?';
   if(c.hint)$('read').querySelector('span').textContent='Trucco: '+c.hint;
   c.el.textContent=r||'?';c.el.className='bad';
-  setTimeout(()=>{if(cells[idx]===c){c.el.textContent='';c.el.className='cur'}},500);
+  $('soloans').textContent=r||'?';$('soloans').className='bad';
+  setTimeout(()=>{if(cells[idx]===c){c.el.textContent='';c.el.className='cur';$('soloans').textContent=typed;$('soloans').className=''}},500);
   clearPad();
 }
 
@@ -614,16 +625,17 @@ function next(){
   if(idx===0)cells.forEach(c=>{if(c.el.className==='peek'){c.el.textContent='';c.el.className=''}});
   const c=cells[idx];c.el.className='cur';
   $('prompt').textContent=c.prompt||`${c.r} ${sym[op]} ${c.c} =`;
+  $('soloq').textContent=(c.prompt||'').replace(/ =$/,'');$('soloprog').textContent=`${idx+1} / ${cells.length}`;$('soloans').textContent='';$('soloans').className='';
   $('prompt').className=c.prompt&&c.prompt.length>14?'long':'';
 }
 function fmt(ms){const s=ms/1000,m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(1).padStart(4,'0')}
 function startClock(){t0=performance.now();tick=setInterval(()=>$('time').textContent=fmt(performance.now()-t0),100)}
 function start(){
   typed='';if(!fresh)build();fresh=false;board.classList.remove('veil');running=true;t0=0;errs=0;$('errs').textContent='0';$('time').textContent='0:00.0';
-  clearInterval(tick);clearPad();$('read').textContent='Il tempo parte al primo tratto';document.body.classList.add('playing');next();
+  clearInterval(tick);clearPad();$('read').textContent='Il tempo parte al primo tratto';document.body.classList.add('playing');document.body.classList.toggle('solo',mode==='tab'||(mode==='div'&&[1,2,5].includes(D)));next();
 }
 function finish(){
-  running=false;document.body.classList.remove('playing');clearInterval(tick);const ms=performance.now()-t0;$('time').textContent=fmt(ms);
+  running=false;document.body.classList.remove('playing','solo');clearInterval(tick);const ms=performance.now()-t0;$('time').textContent=fmt(ms);
   const key='griglie100:'+kOp()+kN();let prev=null;
   try{prev=JSON.parse(localStorage.getItem(key))}catch(e){}
   const rec=!prev||ms<prev;
@@ -657,7 +669,7 @@ $('teachbtn').onclick=()=>{
   teaching=!teaching;$('teachbtn').setAttribute('aria-pressed',teaching);$('teach').hidden=!teaching;applyInput();
 
   $('teachbtn').hidden=!teaching;
-  if(teaching){running=false;document.body.classList.remove('playing');clearInterval(tick);$('start').textContent='Inizia';build();$('prompt').textContent='Insegna';$('read').textContent='';drawDigs()}
+  if(teaching){running=false;document.body.classList.remove('playing','solo');clearInterval(tick);$('start').textContent='Inizia';build();$('prompt').textContent='Insegna';$('read').textContent='';drawDigs()}
   else{reset()}
   clearPad();size();
 };
@@ -680,10 +692,17 @@ function fillLevels(){
   const top=unlockedUpTo(mode);
   $('lvsel').innerHTML=LV[mode].map((l,i)=>{const lock=i>top&&!l[4];return `<option value="${i}" ${lock?'disabled':''}>${l[4]?'★':i+1} · ${l[2]}${lock?' — bloccato':''}</option>`}).join('');
   $('lvsel').value=lv;
+  goalBar();
+}
+function goalBar(){
+  const l=LV[mode][lv],L=LV[mode],need=NEED[mode],k=Math.min(passes(l),need);
+  const nextI=L.findIndex((x,i)=>i>lv&&!x[4]),crit=`massimo 1 errore e sotto <b>${fmtT(l[3])}</b>`;
+  $('goalbar').innerHTML=l[4]||nextI<0?`Obiettivo: ${crit}`:
+    (unlockedUpTo(mode)>lv?`Livello superato · obiettivo: ${crit}`:`Per sbloccare il livello successivo: <b>${need} partite</b> con ${crit} · fatte <b>${k}/${need}</b>`);
 }
 function goalText(){const l=LV[mode][lv],k=Math.min(passes(l),NEED[mode]),last=lv===LV[mode].length-1;
   return `Obiettivo: massimo 1 errore e sotto ${fmtT(l[3])}`+(last?'':` · superate ${k}/${NEED[mode]}`)}
-function reset(){running=false;document.body.classList.remove('playing');clearInterval(tick);$('time').textContent='0:00.0';$('errs').textContent='0';$('start').textContent='Inizia';build();$('read').textContent=goalText()}
+function reset(){running=false;document.body.classList.remove('playing','solo');clearInterval(tick);$('time').textContent='0:00.0';$('errs').textContent='0';$('start').textContent='Inizia';build();$('read').textContent='';goalBar()}
 
 /* ---------- storico ---------- */
 const HKEY='griglie100:storico';
@@ -766,10 +785,10 @@ function press(k){
   if(/^[0-9]$/.test(k)){
     if(!t0)startClock();clearPad();
     typed+=k;const A=String(c.ans);
-    $('read').innerHTML='Digitato: <b></b>';$('read').querySelector('b').textContent=typed;c.el.textContent=typed;
+    $('read').innerHTML='Digitato: <b></b>';$('read').querySelector('b').textContent=typed;c.el.textContent=typed;$('soloans').textContent=typed;
     if(typed===A)right(c);else if(typed.length>=A.length)wrong(c,typed,'Digitato');
   }else{
-    typed=k==='C'?'':typed.slice(0,-1);c.el.textContent=typed;$('read').textContent=typed?'Digitato: '+typed:'';
+    typed=k==='C'?'':typed.slice(0,-1);c.el.textContent=typed;$('soloans').textContent=typed;$('read').textContent=typed?'Digitato: '+typed:'';
   }
 }
 /* ---------- tastierino a schermo ---------- */
@@ -810,7 +829,7 @@ $('iprev').onclick=()=>showSlide(si-1);
 $('skip').onclick=closeIntro;
 $('intromenu').onclick=openIntro;
 /* ---------- versione ---------- */
-const APP_VERSION='1.4',APP_DATE='18 dicembre 2026';
+const APP_VERSION='1.6',APP_DATE='18 dicembre 2026';
 $('vermenu').textContent=`Versione ${APP_VERSION} · ${APP_DATE}`;
 $('introver').textContent=`Versione ${APP_VERSION}`;
 let lastVer=null;try{lastVer=localStorage.getItem('griglie100:versione');localStorage.setItem('griglie100:versione',APP_VERSION)}catch(e){}
