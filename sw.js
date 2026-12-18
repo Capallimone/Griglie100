@@ -1,5 +1,5 @@
 // Cache per l'uso offline. Cambia VERSION quando aggiorni i file.
-const VERSION = 'griglie100-v1';
+const VERSION = 'griglie100-v2';
 const FILES = ['./', './index.html', './model.json', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -11,9 +11,9 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  // pagina e modello: prima la rete (così prendi gli aggiornamenti), se offline la cache
+  // pagina e modello: prima la rete, chiedendo sempre la versione più recente; se offline la cache
   if (url.origin === location.origin) {
-    e.respondWith(fetch(e.request).then(r => { const cp = r.clone(); caches.open(VERSION).then(c => c.put(e.request, cp)); return r; })
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => { const cp = r.clone(); caches.open(VERSION).then(c => c.put(e.request, cp)); return r; })
       .catch(() => caches.match(e.request).then(r => r || caches.match('./index.html'))));
     return;
   }
