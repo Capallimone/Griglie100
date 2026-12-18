@@ -278,6 +278,15 @@ body.np main{grid-template-rows:minmax(0,1fr) auto}
 .bars div.best{background:var(--red)}
 .bars span{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--soft);white-space:nowrap}
 .empty{color:var(--soft);padding:20px 0}
+#hist tr.pick{cursor:pointer}
+#hist tr.pick:hover td{background:var(--hi)}
+#hist tr.sel td{background:var(--hi);font-weight:800}
+#hist tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--red)}
+.hstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:4px 0 12px}
+.hstats div{background:var(--bg);border-radius:10px;padding:8px 10px}
+.hstats small{display:block;font-size:12px;color:var(--soft)}
+.hstats b{font-size:20px;font-variant-numeric:tabular-nums}
+.hnote{font-size:13px;color:var(--soft);margin:6px 0}
 </style>
 <div id="hist" role="dialog" aria-modal="true" aria-labelledby="histt">
   <div class="card">
@@ -683,27 +692,39 @@ try{history=JSON.parse(localStorage.getItem(HKEY))||[]}catch(e){}
 function saveHist(){try{localStorage.setItem(HKEY,JSON.stringify(history))}catch(e){}}
 const PN=['','Mattoni','Combinazioni','Aumenti e sconti','Scorporo e prezzo pieno','Misto'];
 const DN=['','Tabelline al contrario','Tabelline fino al 20','Col resto','Trucchi','Misto'];
-const lbl=(o,n)=>o==='d'?`÷ ${DN[n]}`:o==='p'?`% ${PN[n]}`:o==='t'?(n?`Tabellina del ${n}`:'Tabelline miste'):`${sym[o]} ${n}×${n}`;
+const lbl0=(o,n)=>o==='d'?`÷ ${DN[n]}`:o==='p'?`% ${PN[n]}`:o==='t'?(n?`Tabellina del ${n}`:'Tabelline miste'):`${sym[o]} ${n}×${n}`;
+const lbl=(o,n)=>{const g=['+','-','x'].includes(o)&&LV.grid.find(l=>l[0]===o&&l[1]===n);return g?g[2]:lbl0(o,n)};
 const day=t=>{const d=new Date(t);return d.toLocaleDateString('it-IT',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})};
+let hsel=null;
 function renderHist(){
   const b=$('histbody');
   if(!history.length){b.innerHTML='<p class="empty">Ancora nessuna griglia completata. I risultati compaiono qui a fine partita.</p>';return}
-  const cur=history.filter(r=>r.op===kOp()&&r.n===kN());
-  let html=`<h3>Ultime partite: ${lbl(kOp(),kN())}</h3>`;
+  if(!hsel)hsel={o:kOp(),n:kN()};
+  const cur=history.filter(r=>r.op===hsel.o&&r.n===hsel.n);
+  let html=`<h3>${lbl(hsel.o,hsel.n)}</h3>`;
   if(cur.length){
-    const last=cur.slice(-20),mx=Math.max(...last.map(r=>r.ms)),mn=Math.min(...cur.map(r=>r.ms));
+    const last=cur.slice(-20),mx=Math.max(...last.map(r=>r.ms)),mn=Math.min(...cur.map(r=>r.ms)),l5=cur.slice(-5);
+    let lvl=null,mk=null;for(const m in LV){const f=LV[m].find(l=>l[0]===hsel.o&&l[1]===hsel.n);if(f){lvl=f;mk=m;break}}
+    const st=[['Partite',cur.length],['Record',fmt(mn)],['Media ultime 5',fmt(l5.reduce((a,r)=>a+r.ms,0)/l5.length)],['Errori medi',(cur.reduce((a,r)=>a+r.err,0)/cur.length).toFixed(1).replace('.',',')]];
+    if(lvl)st.push(['Obiettivo superato',`${cur.filter(r=>passed(r,lvl)).length} volte`]);
+    html+='<div class="hstats">'+st.map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')+'</div>';
     html+='<div class="bars">'+last.map(r=>`<div class="${r.ms===mn?'best':''}" style="height:${Math.max(3,r.ms/mx*100)}%" title="${day(r.t)}"><span>${fmt(r.ms)}</span></div>`).join('')+'</div>';
-  }else html+='<p class="empty">Nessuna partita con questa scelta: cambiala dalla barra in alto.</p>';
+    if(lvl)html+=`<p class="hnote">Obiettivo: massimo 1 errore e sotto ${fmtT(lvl[3])}</p>`;
+  }else html+='<p class="empty">Nessuna partita con questo esercizio.</p>';
   const combos=[];const seen=new Set();
   history.forEach(r=>{const k=r.op+'|'+r.n;if(seen.has(k))return;seen.add(k);combos.push({o:r.op,n:r.n,rs:history.filter(x=>x.op===r.op&&x.n===r.n)})});
-  html+='<h3>Riepilogo</h3><table><thead><tr><th>Esercizio</th><th class="n">Partite</th><th class="n">Record</th><th class="n">Media ultime 5</th></tr></thead><tbody>'+
-    combos.map(c=>{const l5=c.rs.slice(-5);return `<tr><td>${lbl(c.o,c.n)}</td><td class="n">${c.rs.length}</td><td class="n">${fmt(Math.min(...c.rs.map(r=>r.ms)))}</td><td class="n">${fmt(l5.reduce((a,r)=>a+r.ms,0)/l5.length)}</td></tr>`}).join('')+'</tbody></table>';
+  const row=(o,n,cells)=>`<tr class="pick${o===hsel.o&&n===hsel.n?' sel':''}" data-o="${o}" data-n="${n}" tabindex="0">${cells}</tr>`;
+  html+='<h3>Riepilogo</h3><p class="hnote">Tocca un esercizio per vederne le statistiche.</p><table><thead><tr><th>Esercizio</th><th class="n">Partite</th><th class="n">Record</th><th class="n">Media ultime 5</th></tr></thead><tbody>'+
+    combos.map(c=>{const l5=c.rs.slice(-5);return row(c.o,c.n,`<td>${lbl(c.o,c.n)}</td><td class="n">${c.rs.length}</td><td class="n">${fmt(Math.min(...c.rs.map(r=>r.ms)))}</td><td class="n">${fmt(l5.reduce((a,r)=>a+r.ms,0)/l5.length)}</td>`)}).join('')+'</tbody></table>';
   html+='<h3>Tutte le partite</h3><table><thead><tr><th>Quando</th><th>Esercizio</th><th class="n">Tempo</th><th class="n">Errori</th></tr></thead><tbody>'+
-    history.slice().reverse().slice(0,100).map(r=>`<tr><td>${day(r.t)}</td><td>${lbl(r.op,r.n)}</td><td class="n">${fmt(r.ms)}</td><td class="n">${r.err}</td></tr>`).join('')+'</tbody></table>';
+    history.slice().reverse().slice(0,100).map(r=>row(r.op,r.n,`<td>${day(r.t)}</td><td>${lbl(r.op,r.n)}</td><td class="n">${fmt(r.ms)}</td><td class="n">${r.err}</td>`)).join('')+'</tbody></table>';
   b.innerHTML=html;
 }
+$('histbody').addEventListener('click',e=>{const tr=e.target.closest('tr.pick');if(!tr)return;
+  hsel={o:tr.dataset.o,n:+tr.dataset.n};renderHist();$('hist').querySelector('.card').scrollTo({top:0,behavior:'smooth'})});
+$('histbody').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr.pick')){e.stopPropagation();e.target.click()}});
 let delArmed=false;
-$('histbtn').onclick=()=>{renderHist();delArmed=false;$('histdel').textContent='Cancella storico';$('hmsg').textContent='Salvato su questo dispositivo';$('hist').classList.add('on')};
+$('histbtn').onclick=()=>{hsel=null;renderHist();delArmed=false;$('histdel').textContent='Cancella storico';$('hmsg').textContent='Salvato su questo dispositivo';$('hist').classList.add('on')};
 $('histclose').onclick=()=>$('hist').classList.remove('on');
 $('hist').addEventListener('click',e=>{if(e.target.id==='hist')$('hist').classList.remove('on')});
 $('histdel').onclick=()=>{
@@ -789,7 +810,7 @@ $('iprev').onclick=()=>showSlide(si-1);
 $('skip').onclick=closeIntro;
 $('intromenu').onclick=openIntro;
 /* ---------- versione ---------- */
-const APP_VERSION='1.3',APP_DATE='18 dicembre 2026';
+const APP_VERSION='1.4',APP_DATE='18 dicembre 2026';
 $('vermenu').textContent=`Versione ${APP_VERSION} · ${APP_DATE}`;
 $('introver').textContent=`Versione ${APP_VERSION}`;
 let lastVer=null;try{lastVer=localStorage.getItem('griglie100:versione');localStorage.setItem('griglie100:versione',APP_VERSION)}catch(e){}
