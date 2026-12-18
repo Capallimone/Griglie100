@@ -27,6 +27,22 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-o
 </head>
 <body>
 <style>
+#splash{position:fixed;inset:0;z-index:40;background:var(--band);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;transition:opacity .35s}
+#splash.out{opacity:0;pointer-events:none}
+#splash .art{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(200px,45vw)}
+#splash .art i{aspect-ratio:1;border-radius:10px;background:#fff;font-style:normal;display:grid;place-items:center;font-weight:800;color:var(--band)}
+#splash .art i.h{background:#3a4a8f;color:#fff}#splash .art i.o{background:var(--red);color:#fff}#splash .art i.c{background:var(--hi);box-shadow:inset 0 0 0 3px var(--red)}
+#splash h2{font-size:clamp(30px,7vw,48px);margin:0;line-height:1.05}
+#splash h2 span{color:var(--red)}
+#splash p{margin:0;color:#c3c9ee;font-size:16px}
+#splash p.up{color:#fff;font-weight:800;background:var(--red);padding:8px 16px;border-radius:999px}
+</style>
+<div id="splash" role="status">
+  <div class="art"><i class="o">+</i><i class="h">3</i><i class="h">7</i><i class="h">5</i><i class="h">4</i><i>7</i><i>11</i><i class="c"></i><i class="h">8</i><i></i><i></i><i></i><i class="h">2</i><i></i><i></i><i></i></div>
+  <h2>Griglie da <span>100</span></h2>
+  <p id="splashver"></p>
+</div>
+<style>
 header{background:var(--band);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 16px}
 @media (max-width:600px){header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;padding:8px 10px;gap:8px}h1{display:none}#modes{grid-area:1/1/2/3;justify-content:space-between}#modes button{flex:1 1 auto;min-width:0;padding:0 6px;font-size:15px}#lvsel{font-size:15px;padding:0 6px}.mwrap{grid-area:1/3/2/4}#lvsel{grid-area:2/1/3/3;width:100%}.stat{grid-area:2/3/3/4;align-self:start;font-size:16px;line-height:1.15;min-width:0;text-align:right}header .stat small{display:none}header .stat+.stat{align-self:end}#errs::after{content:' errori';font-size:12px;font-weight:500;opacity:.75}.seg button{min-width:40px;font-size:16px;padding:0 8px}.hb{padding:0 10px}main{padding:8px 10px max(8px,env(safe-area-inset-bottom));gap:8px}.side{gap:8px}#read{font-size:13px}}
 h1{font-size:22px;font-weight:800;margin:0 auto 0 0;line-height:1.05}
@@ -60,6 +76,7 @@ h1 span{color:var(--red)}
   <div class="mwrap">
     <button id="menubtn" class="hb" aria-expanded="false" aria-controls="menu">Menu</button>
     <div id="menu" hidden>
+      <button id="restart">Ricomincia la partita</button>
       <button id="histbtn">Storico</button>
       <button id="intromenu">Come funziona</button>
       <button id="inputmenu">Usa il tastierino a schermo</button>
@@ -82,6 +99,7 @@ main{flex:1 1 auto;min-height:0;display:grid;gap:12px;padding:12px 14px max(12px
 #board .cur{background:var(--hi);box-shadow:inset 0 0 0 3px var(--red)}
 #board .done{color:var(--ok)}
 #board .bad{background:var(--red);color:#fff}
+#board.veil>div:not(.op){filter:blur(7px)}
 #board .qq{background:var(--band);color:#fff;font-size:clamp(11px,2.3vmin,22px)}
 #board .peek{color:var(--soft);opacity:.55}
 #board.pct .qq{font-size:clamp(10px,2vmin,18px);padding:0 4px;text-align:center}
@@ -90,6 +108,10 @@ main{flex:1 1 auto;min-height:0;display:grid;gap:12px;padding:12px 14px max(12px
 .side{display:flex;flex-direction:column;gap:10px;min-height:0}
 .padbox{flex:1 1 auto;min-height:110px}
 .btns{flex:none}
+#menu #restart{display:none;color:var(--red)}
+body.playing #menu #restart{display:block}
+body.playing #start{display:none}
+body.np.playing .btns{display:none}
 .q{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
 #prompt{flex:none;max-width:100%}
 #prompt{font-size:clamp(30px,6vmin,56px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
@@ -145,12 +167,16 @@ body.np main{grid-template-rows:minmax(0,1fr) auto}
 
 <style>
 #end{position:fixed;inset:0;background:#0a0e1fcc;display:none;place-items:center;padding:16px}
-#end.on{display:grid}
+#end.on{display:grid;align-items:start;padding-top:max(70px,9vh)}
 .card{background:var(--paper);color:var(--ink);border-radius:18px;padding:26px;width:min(420px,100%);text-align:center;border:3px solid var(--ink)}
 .card h2{font-size:34px;margin:0 0 4px;line-height:1.05}
 .big{font-size:56px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
 .card p{margin:6px 0;color:var(--soft)}
 .card .rec{color:var(--red);font-weight:800}
+.endbtns{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
+.endbtns button{width:auto!important;margin:0!important;font-size:15px!important;padding:0 16px}
+.endbtns .ghost{background:none!important;color:var(--soft)!important;border:2px solid var(--line)!important}
+.endbtns button:disabled{opacity:.35}
 .card button{margin-top:16px;width:100%;min-height:52px;border-radius:12px;border:0;background:var(--red);color:#fff;font-weight:800;font-size:18px;cursor:pointer}
 </style>
 <style>
@@ -226,7 +252,10 @@ body.np main{grid-template-rows:minmax(0,1fr) auto}
     <p id="enderr"></p>
     <p id="endbest"></p>
     <p id="endgoal"></p>
-    <button id="again">Nuova griglia</button>
+    <div class="endbtns">
+      <button id="endclose" class="ghost">Guarda la griglia</button>
+      <button id="again">Nuova griglia</button>
+    </div>
   </div>
 </div>
 
@@ -514,9 +543,13 @@ function buildList(items,cls,cols,title,note,keep){
 function buildTab(){
   let pairs;
   if(T){pairs=[...Array(20).keys()].map(i=>[T,i+1])}
-  else{const s=new Set();pairs=[];while(pairs.length<20){const a=11+(Math.random()*10|0),b=2+(Math.random()*19|0),k=a+'x'+b;if(!s.has(k)){s.add(k);pairs.push([a,b])}}}
+  else{
+    const maxT=Math.min(unlockedUpTo('tab')+2,20),tabs=[...Array(maxT-1).keys()].map(i=>i+2),b0=tabs.length===1?1:2;
+    const s=new Set();pairs=[];
+    while(pairs.length<20){const a=pickOne(tabs),b=R(b0,20),k=a+'x'+b;if(!s.has(k)){s.add(k);pairs.push([a,b])}}
+  }
   buildList(pairs.map(([a,b])=>({lab:`${a} × ${b}`,prompt:`${a} × ${b} =`,ans:a*b,peek:!!T})),'tab','minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr)',
-    T?`Tabellina del ${T}`:'Tabelline miste',T?'Ripassala, poi premi Inizia':'Premi Inizia');
+    T?`Tabellina del ${T}`:`Miste (dal 2 al ${Math.min(unlockedUpTo('tab')+2,20)})`,T?'Ripassala, poi premi Inizia':'Premi Inizia');
 }
 function buildResto(){
   board.className='tab pct';
@@ -542,7 +575,12 @@ function buildPct(){
   const names=['','Mattoni','Combinazioni','Aumenti e sconti','Scorporo e prezzo pieno','Percentuali miste'];
   buildList(makePct(),'tab pct','minmax(0,2fr) minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)',names[P],'Se sbagli ti mostro il trucco');
 }
+let fresh=false;
 function build(){
+  build0();fresh=true;
+  board.classList.toggle('veil',!(mode==='tab'&&T)&&!teaching);
+}
+function build0(){
   if(mode==='tab')return buildTab();
   if(mode==='pct')return buildPct();
   if(mode==='div')return buildDiv();
@@ -563,6 +601,7 @@ function build(){
 function next(){
   idx++;
   if(idx>=cells.length)return finish();
+  if(idx===0)board.classList.remove('veil');
   if(idx===0)cells.forEach(c=>{if(c.el.className==='peek'){c.el.textContent='';c.el.className=''}});
   const c=cells[idx];c.el.className='cur';
   $('prompt').textContent=c.prompt||`${c.r} ${sym[op]} ${c.c} =`;
@@ -571,11 +610,11 @@ function next(){
 function fmt(ms){const s=ms/1000,m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(1).padStart(4,'0')}
 function startClock(){t0=performance.now();tick=setInterval(()=>$('time').textContent=fmt(performance.now()-t0),100)}
 function start(){
-  typed='';build();running=true;t0=0;errs=0;$('errs').textContent='0';$('time').textContent='0:00.0';
-  clearInterval(tick);clearPad();$('read').textContent='Il tempo parte al primo tratto';$('start').textContent='Ricomincia';next();
+  typed='';if(!fresh)build();fresh=false;board.classList.remove('veil');running=true;t0=0;errs=0;$('errs').textContent='0';$('time').textContent='0:00.0';
+  clearInterval(tick);clearPad();$('read').textContent='Il tempo parte al primo tratto';document.body.classList.add('playing');next();
 }
 function finish(){
-  running=false;clearInterval(tick);const ms=performance.now()-t0;$('time').textContent=fmt(ms);
+  running=false;document.body.classList.remove('playing');clearInterval(tick);const ms=performance.now()-t0;$('time').textContent=fmt(ms);
   const key='griglie100:'+kOp()+kN();let prev=null;
   try{prev=JSON.parse(localStorage.getItem(key))}catch(e){}
   const rec=!prev||ms<prev;
@@ -594,6 +633,7 @@ function finish(){
   $('enderr').textContent=errs===0?'Nessun errore':errs===1?'1 errore':errs+' errori';
   $('endbest').textContent=rec?(prev?'Nuovo record! (prima '+fmt(prev)+')':'Primo tempo registrato'):'Record: '+fmt(prev);
   $('endbest').className=rec?'rec':'';
+  $('again').disabled=$('endclose').disabled=true;setTimeout(()=>{$('again').disabled=$('endclose').disabled=false},1500);
   $('prompt').textContent='Finito!';$('start').textContent='Inizia';$('end').classList.add('on');
 }
 let teaching=false,tdig=-1;
@@ -608,7 +648,7 @@ $('teachbtn').onclick=()=>{
   teaching=!teaching;$('teachbtn').setAttribute('aria-pressed',teaching);$('teach').hidden=!teaching;applyInput();
 
   $('teachbtn').hidden=!teaching;
-  if(teaching){running=false;clearInterval(tick);$('start').textContent='Inizia';build();$('prompt').textContent='Insegna';$('read').textContent='';drawDigs()}
+  if(teaching){running=false;document.body.classList.remove('playing');clearInterval(tick);$('start').textContent='Inizia';build();$('prompt').textContent='Insegna';$('read').textContent='';drawDigs()}
   else{reset()}
   clearPad();size();
 };
@@ -616,7 +656,7 @@ $('teachbtn').onclick=()=>{
 const S=60000,fmtT=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const LV={
  grid:[['+',5,'Addizioni 5×5',1*S],['+',10,'Addizioni 10×10',3.5*S],['-',5,'Sottrazioni 5×5',1.25*S],['-',10,'Sottrazioni 10×10',4*S],['x',5,'Moltiplicazioni 5×5',1.25*S],['x',10,'Moltiplicazioni 10×10',4*S]],
- tab:[...[...Array(19).keys()].map(i=>['t',i+2,`Tabellina del ${i+2}`,i+2<=10?1*S:1.5*S]),['t',0,'Tabelline miste 11–20',2.5*S]],
+ tab:[...[...Array(19).keys()].map(i=>['t',i+2,`Tabellina del ${i+2}`,i+2<=10?1*S:1.5*S]),['t',0,'Tabelline miste (quelle sbloccate)',2*S,true]],
  pct:[['p',1,'Mattoni (10%, 5%, 1%…)',2*S],['p',2,'Combinazioni',2.5*S],['p',3,'Aumenti e sconti',2.5*S],['p',4,'Scorporo e prezzo pieno',3*S],['p',5,'Misto',3*S]],
  div:[['d',1,'Tabelline al contrario',1.5*S],['d',2,'Tabelline fino al 20',2*S],['d',3,'Col resto',2*S],['d',4,'Trucchi (: 4, : 5, : 25…)',2.5*S],['d',5,'Misto',2.5*S]],
 };
@@ -629,12 +669,12 @@ function setLevel(i){const l=LV[mode][i];lv=i;
   if(mode==='grid'){op=l[0];N=l[1]}else if(mode==='tab')T=l[1];else if(mode==='pct')P=l[1];else D=l[1]}
 function fillLevels(){
   const top=unlockedUpTo(mode);
-  $('lvsel').innerHTML=LV[mode].map((l,i)=>`<option value="${i}" ${i>top?'disabled':''}>${i+1} · ${l[2]}${i>top?' — bloccato':''}</option>`).join('');
+  $('lvsel').innerHTML=LV[mode].map((l,i)=>{const lock=i>top&&!l[4];return `<option value="${i}" ${lock?'disabled':''}>${l[4]?'★':i+1} · ${l[2]}${lock?' — bloccato':''}</option>`}).join('');
   $('lvsel').value=lv;
 }
 function goalText(){const l=LV[mode][lv],k=Math.min(passes(l),NEED[mode]),last=lv===LV[mode].length-1;
   return `Obiettivo: massimo 1 errore e sotto ${fmtT(l[3])}`+(last?'':` · superate ${k}/${NEED[mode]}`)}
-function reset(){running=false;clearInterval(tick);$('time').textContent='0:00.0';$('errs').textContent='0';$('start').textContent='Inizia';build();$('read').textContent=goalText()}
+function reset(){running=false;document.body.classList.remove('playing');clearInterval(tick);$('time').textContent='0:00.0';$('errs').textContent='0';$('start').textContent='Inizia';build();$('read').textContent=goalText()}
 
 /* ---------- storico ---------- */
 const HKEY='griglie100:storico';
@@ -689,7 +729,8 @@ document.addEventListener('keydown',e=>{
   }
   if($('hist').classList.contains('on')||$('end').classList.contains('on')){
     if(e.key==='Escape')$('hist').classList.remove('on');
-    if(e.key==='Enter'&&$('end').classList.contains('on')){e.preventDefault();$('again').click()}
+    if(e.key==='Enter'&&$('end').classList.contains('on')){e.preventDefault();if(!$('again').disabled)$('again').click()}
+    if(e.key==='Escape'&&$('end').classList.contains('on'))$('end').classList.remove('on');
     return;
   }
   if(e.key==='Escape'){closeMenu();return}
@@ -725,6 +766,8 @@ applyInput();
 
 $('start').onclick=()=>{if(teaching)$('teachbtn').click();start()};
 $('again').onclick=()=>{$('end').classList.remove('on');start()};
+$('restart').onclick=()=>{$('restart').blur();start()};
+$('endclose').onclick=()=>$('end').classList.remove('on');
 const pick=(grp,attr,fn)=>$(grp).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   $(grp).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset[attr]);
   reset();});
@@ -746,12 +789,15 @@ $('iprev').onclick=()=>showSlide(si-1);
 $('skip').onclick=closeIntro;
 $('intromenu').onclick=openIntro;
 /* ---------- versione ---------- */
-const APP_VERSION='1.1',APP_DATE='14 dicembre 2026';
+const APP_VERSION='1.3',APP_DATE='18 dicembre 2026';
 $('vermenu').textContent=`Versione ${APP_VERSION} · ${APP_DATE}`;
 $('introver').textContent=`Versione ${APP_VERSION}`;
 let lastVer=null;try{lastVer=localStorage.getItem('griglie100:versione');localStorage.setItem('griglie100:versione',APP_VERSION)}catch(e){}
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),2800)}
-setTimeout(()=>toast(lastVer&&lastVer!==APP_VERSION?`Aggiornata alla versione ${APP_VERSION}`:`Griglie da 100 · versione ${APP_VERSION}`),400);
+{const up=lastVer&&lastVer!==APP_VERSION,sv=$('splashver');
+ sv.textContent=up?`Aggiornata alla versione ${APP_VERSION}`:`Versione ${APP_VERSION}`;if(up)sv.className='up';
+ const hide=()=>{$('splash').classList.add('out');setTimeout(()=>$('splash').remove(),400)};
+ setTimeout(hide,up?2200:1300);$('splash').addEventListener('pointerdown',hide);}
 let seen=null;try{seen=localStorage.getItem('griglie100:intro')}catch(e){}
 if(!seen)openIntro();
 
