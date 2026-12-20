@@ -70,6 +70,7 @@ h1 span{color:var(--red)}
   <h1>Griglie da <span>100</span></h1>
   <div class="seg" id="modes" role="group" aria-label="Modalità">
     <button data-m="grid" aria-pressed="true">Griglie</button>
+    <button data-m="add" aria-pressed="false" aria-label="Addizioni e sottrazioni">+ −</button>
     <button data-m="tab" aria-pressed="false">Tabelline</button>
     <button data-m="pct" aria-pressed="false" aria-label="Percentuali">%</button>
     <button data-m="div" aria-pressed="false" aria-label="Divisioni">÷</button>
@@ -225,9 +226,10 @@ body.np main{grid-template-rows:minmax(0,1fr) auto}
       <p>Allena il calcolo a mente con pochi minuti al giorno. Il metodo è quello delle 100 caselle di Hideo Kageyama: esercizi brevi, ripetuti spesso, contro il cronometro.</p>
     </section>
     <section class="slide">
-      <h2>Quattro modi di allenarti</h2>
+      <h2>Cinque modi di allenarti</h2>
       <ul>
         <li><b>Griglie</b>Addizioni, sottrazioni e moltiplicazioni: incroci riga e colonna e scrivi il risultato.</li>
+        <li><b>+ − Addizioni e sottrazioni</b>Entro il 20, per famiglie (amici del 10, doppi, più 9…), con lo stesso allenamento delle tabelline.</li>
         <li><b>Tabelline</b>Un allenamento unico, con moltiplicazioni e divisioni insieme: le famiglie nuove entrano una alla volta, le vecchie si ripassano sempre.</li>
         <li><b>% Percentuali</b>Dal 10% di un numero fino a sconti e scorporo dell’IVA.</li>
         <li><b>÷ Divisioni</b>Divisioni col resto e trucchi per dividere.</li>
@@ -508,7 +510,8 @@ function wrong(c,r,how){
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const sym={'+':'+','-':'−','x':'×'};
 let mode='grid',T=12,P=0,D=3;
-const kOp=()=>mode==='tab'?LV.tab[lv][0]:({pct:'p',div:'d'})[mode]||op,kN=()=>mode==='tab'?LV.tab[lv][1]:({pct:P,div:D})[mode]??N;
+const FM=m=>m==='tab'||m==='add';
+const kOp=()=>FM(mode)?LV[mode][lv][0]:({pct:'p',div:'d'})[mode]||op,kN=()=>FM(mode)?LV[mode][lv][1]:({pct:P,div:D})[mode]??N;
 const R=(a,b)=>a+(Math.random()*(b-a+1)|0),pickOne=a=>a[R(0,a.length-1)];
 const gcd=(a,b)=>b?gcd(b,a%b):a,step=p=>100/gcd(p,100);
 const num=v=>String(v).replace('.',',');
@@ -584,10 +587,11 @@ function buildList(items,cls,cols,title,note,keep){
   cells=keep?list.slice().sort((a,b)=>items.indexOf(a.src)-items.indexOf(b.src)):shuffle(list);idx=-1;
   $('prompt').textContent=title;$('prompt').className=title.length>18?'long':'';$('read').textContent=note;
 }
-function buildTab(){
-  const l=LV.tab[lv];let qs,title,note,peek=false;
+function buildFacts(){
+  const l=LV[mode][lv];let qs,title,note,peek=false;
   if(l[0]==='f'){qs=tabGame(l[1]);title=`Tabellina del ${l[1]}`;note='Ripassala, poi premi Inizia';peek=true}
-  else{qs=allenamento();const t=newFam();title='Allenamento';note=t?`8 calcoli della famiglia del ${t} + 12 di ripasso`:'Ripasso di tutte le famiglie'}
+  else if(l[0]==='g'){qs=famGameL(l,mode);title=l[2];note='Ripassala, poi premi Inizia';peek=true}
+  else{qs=allenamento(mode);const nf=newFam(mode);title='Allenamento';note=nf?`8 calcoli di «${famName(nf)}» + 12 di ripasso`:'Ripasso di tutte le famiglie'}
   buildList(qs.map(f=>({lab:f.lab,prompt:f.lab+' =',ans:f.ans,k:f.k,peek})),'tab','minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr)',title,note);
 }
 function buildResto(){
@@ -617,10 +621,10 @@ function buildPct(){
 let fresh=false;
 function build(){
   build0();fresh=true;
-  board.classList.toggle('veil',!(mode==='tab'&&LV.tab[lv][0]==='f')&&!teaching);
+  board.classList.toggle('veil',!(FM(mode)&&isFam(LV[mode][lv]))&&!teaching);
 }
 function build0(){
-  if(mode==='tab')return buildTab();
+  if(FM(mode))return buildFacts();
   if(mode==='pct')return buildPct();
   if(mode==='div')return buildDiv();
   board.className='';$('prompt').className='';
@@ -652,7 +656,7 @@ function startClock(){t0=performance.now();qStart=t0;tick=setInterval(()=>$('tim
 let startOpen=null;
 function start(){
   startOpen=openSet();typed='';if(!fresh)build();fresh=false;board.classList.remove('veil');running=true;t0=0;errs=0;$('errs').textContent='0';$('time').textContent='0:00.0';
-  clearInterval(tick);clearPad();$('read').textContent='Il tempo parte al primo tratto';document.body.classList.add('playing');document.body.classList.toggle('solo',mode==='tab'||(mode==='pct'&&P===0));next();
+  clearInterval(tick);clearPad();$('read').textContent='Il tempo parte al primo tratto';document.body.classList.add('playing');document.body.classList.toggle('solo',FM(mode)||(mode==='pct'&&P===0));next();
 }
 function finish(){
   running=false;document.body.classList.remove('playing','solo');clearInterval(tick);const ms=performance.now()-t0;$('time').textContent=fmt(ms);
@@ -667,13 +671,14 @@ function finish(){
   const here=fresh2.find(x=>x.m===mode),elsewhere=fresh2.filter(x=>x.m!==mode).map(x=>LV[x.m][x.i][2]);
   let msg;
   if(L[0]==='f')msg=`Famiglia del ${L[1]}: ${autoCount(L[1])}/${famFacts(L[1]).length} calcoli automatici`;
-  else if(L[0]==='a'||L[0]==='r'||L[0]==='m')msg=`Calcoli automatici in totale: ${openFacts().filter(f=>fstat(f.k)==='v').length}/${openFacts().length}`;
+  else if(L[0]==='g')msg=`${L[2]}: ${autoL(L)}/${facOf(L).length} calcoli automatici`;
+  else if(L[0]==='a'||L[0]==='A'||L[0]==='r'||L[0]==='m'){const of=openFacts(FM(mode)?mode:'tab');msg=`Calcoli automatici in totale: ${of.filter(f=>fstat(f.k)==='v').length}/${of.length}`}
   else msg=ok?(isPassed(mode,lv)?'Obiettivo superato':`Obiettivo superato (${Math.min(passes(L),NEED[mode])}/${NEED[mode]})`):`Obiettivo: massimo 1 errore e sotto ${fmtT(L[3])}`;
-  if(here&&mode==='tab')msg=`Entra nell’allenamento la ${LV.tab[here.i][2]}!`;
+  if(here&&FM(mode))msg=`Entra nell’allenamento: ${famName(LV[mode][here.i])}!`;
   else if(here)msg=`Si apre: ${LV[mode][here.i][2]}! «Nuova griglia» parte da lì.`;
   if(elsewhere.length)msg+=` Si apre anche: ${elsewhere.join(', ')}.`;
   $('endgoal').className=fresh2.length?'rec':'';$('endgoal').textContent=msg;
-  if(here&&mode!=='tab')setLevel(here.i);
+  if(here&&!FM(mode))setLevel(here.i);
   fillLevels();
   if(rec)try{localStorage.setItem(key,JSON.stringify(ms))}catch(e){}
   $('endtime').textContent=fmt(ms);
@@ -702,13 +707,27 @@ $('teachbtn').onclick=()=>{
 /* ---------- livelli ---------- */
 const S=60000,fmtT=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const FAM=[2,10,5,4,3,9,6,8,7,11,20,15,12,14,16,18,13,17,19];
+const ADDF=[
+ {name:'Amici del 10',pairs:()=>[1,2,3,4,5,6,7,8,9].map(a=>[a,10-a])},
+ {name:'Più 2',pairs:()=>[1,2,3,4,5,6,7,8,9].map(b=>[2,b])},
+ {name:'Più 10',pairs:()=>[1,2,3,4,5,6,7,8,9].map(b=>[10,b])},
+ {name:'Doppi',pairs:()=>[1,2,3,4,5,6,7,8,9].map(a=>[a,a])},
+ {name:'Più 9',pairs:()=>[1,2,3,4,5,6,7,8,9].map(b=>[9,b])},
+ {name:'Più 5',pairs:()=>[1,2,3,4,5,6,7,8,9].map(b=>[5,b])},
+ {name:'Più 3',pairs:()=>[1,2,3,4,5,6,7,8,9].map(b=>[3,b])},
+ {name:'Più 4',pairs:()=>[1,2,3,4,5,6,7,8,9].map(b=>[4,b])},
+ {name:'Più 8',pairs:()=>[1,2,3,4,5,6,7,8,9].map(b=>[8,b])},
+ {name:'Più 6',pairs:()=>[1,2,3,4,5,6,7,8,9].map(b=>[6,b])},
+ {name:'Più 7',pairs:()=>[1,2,3,4,5,6,7,8,9].map(b=>[7,b])},
+];
 const LV={
  grid:[['+',5,'Addizioni 5×5',1*S],['+',10,'Addizioni 10×10',3.5*S],['-',5,'Sottrazioni 5×5',1.25*S],['-',10,'Sottrazioni 10×10',4*S],['x',5,'Moltiplicazioni 5×5',1.25*S,false,7],['x',10,'Moltiplicazioni 10×10',4*S]],
+ add:[['A',0,'Allenamento',null,true],...ADDF.map((f,i)=>['g',i+1,f.name,null])],
  tab:[['a',0,'Allenamento',null,true],...FAM.map(t=>['f',t,`Tabellina del ${t}`,null])],
  pct:[['p',0,'Primi passi (guidato)',3*S],['p',1,'Mattoni (10%, 5%, 1%…)',2*S],['p',2,'Combinazioni',2.5*S,false,7],['p',3,'Aumenti e sconti',2.5*S],['p',4,'Scorporo e prezzo pieno',3*S],['p',5,'Misto',3*S]],
  div:[['d',3,'Col resto',2*S,false,7],['d',4,'Trucchi (: 4, : 5, : 25…)',2.5*S]],
 };
-const NEED={grid:3,tab:0,pct:3,div:3};
+const NEED={grid:3,add:0,tab:0,pct:3,div:3};
 const passed=(r,l)=>l[3]!=null&&r.err<=1&&r.ms<=l[3];
 const passes=l=>history.filter(r=>r.op===l[0]&&r.n===l[1]&&passed(r,l)).length;
 
@@ -719,11 +738,20 @@ const saveFacts=()=>{try{localStorage.setItem(FKEY,JSON.stringify(facts))}catch(
 let qStart=0;
 function famFacts(t){const out=[];for(let b=2;b<=10;b++){const a=Math.min(t,b),c=Math.max(t,b);
   out.push({k:`m${a}x${c}`,lab:`${t} × ${b}`,ans:t*b});out.push({k:`d${t*b}:${t}`,lab:`${t*b} : ${t}`,ans:b})}return out}
+function addFacts(n){const out=[];ADDF[n-1].pairs().forEach(([x,y])=>{
+  out.push({k:`a${Math.min(x,y)}+${Math.max(x,y)}`,lab:`${x} + ${y}`,ans:x+y});
+  out.push({k:`s${x+y}-${x}`,lab:`${x+y} − ${x}`,ans:y})});return out}
+const isFam=l=>l[0]==='f'||l[0]==='g';
+const uniq=a=>{const s=new Set();return a.filter(f=>!s.has(f.k)&&s.add(f.k))};
+const facOf=l=>uniq(l[0]==='f'?famFacts(l[1]):addFacts(l[1]));
+const famName=l=>l[0]==='f'?`Famiglia del ${l[1]}`:l[2];
 const fstat=k=>{const f=facts[k];return !f?'g':f.w?'r':f.s>=3?'v':'y'};
 const autoCount=t=>famFacts(t).filter(f=>fstat(f.k)==='v').length;
 // famiglie già superate con le vecchie tabelline (almeno 2 partite nell'obiettivo)
 const OLDOK=t=>history.filter(r=>r.op==='t'&&r.n===t&&r.err<=1&&r.ms<=(t<=10?60000:90000)).length>=2;
-const famPassed=t=>autoCount(t)>=Math.ceil(famFacts(t).length*0.9)||OLDOK(t);
+const autoL=l=>facOf(l).filter(f=>fstat(f.k)==='v').length;
+const passL=l=>autoL(l)>=Math.ceil(facOf(l).length*0.9)||(l[0]==='f'&&OLDOK(l[1]));
+const famPassed=t=>passL(['f',t]);
 function track(c,ok){
   const f=facts[c.k]||(facts[c.k]={s:0,n:0,w:0,last:0});
   const thr=c.viaPen?5000:4000,dt=performance.now()-qStart;
@@ -731,8 +759,7 @@ function track(c,ok){
   if(c.bad){f.s=0;f.w=1}else{f.w=0;if(dt<=thr)f.s=Math.min(f.s+1,6)}
   saveFacts();
 }
-function openFacts(){const out=[];LV.tab.forEach((l,i)=>{if(l[0]==='f'&&isOpen('tab',i))out.push(...famFacts(l[1]))});
-  const seen=new Set();return out.filter(f=>!seen.has(f.k)&&seen.add(f.k))}
+function openFacts(m='tab'){const out=[];LV[m].forEach((l,i)=>{if(isFam(l)&&isOpen(m,i))out.push(...facOf(l))});return uniq(out)}
 function weak(f){const x=facts[f.k];if(!x)return 25;const d=(Date.now()-x.last)/864e5;return (3-Math.min(x.s,3))*10+(x.w?15:0)+Math.min(d,14)*2}
 function famGame(t){
   const fam=famFacts(t),own=shuffle(fam).sort((a,b)=>weak(b)-weak(a));
@@ -745,35 +772,42 @@ function tabGame(t){
   const m=famFacts(t).filter(f=>f.k[0]==='m'),own=shuffle(m).sort((a,b)=>weak(b)-weak(a));
   return shuffle([...m,...m,...own.slice(0,2)]);
 }
-function newFam(){const i=LV.tab.findIndex((l,i)=>l[0]==='f'&&isOpen('tab',i)&&!famPassed(l[1]));return i<0?0:LV.tab[i][1]}
-function allenamento(){
-  const t=newFam();if(!t)return ripasso();
-  const fam=famFacts(t),own=shuffle(fam).sort((a,b)=>weak(b)-weak(a));
-  const pool=openFacts().filter(f=>!fam.some(g=>g.k===f.k)).map(f=>({f,w:weak(f)+Math.random()*5})).sort((a,b)=>b.w-a.w).map(x=>x.f);
+function newFam(m='tab'){const i=LV[m].findIndex((l,i)=>isFam(l)&&isOpen(m,i)&&!passL(l));return i<0?null:LV[m][i]}
+function famGameL(l,m){
+  const fam=facOf(l),own=shuffle(fam).sort((a,b)=>weak(b)-weak(a));
+  const rev=shuffle(openFacts(m).filter(f=>!fam.some(g=>g.k===f.k))).sort((a,b)=>weak(b)-weak(a)).slice(0,Math.max(2,20-fam.length));
+  const all=[...own,...rev].slice(0,20);let i=0;while(all.length<20)all.push(own[i++%own.length]);
+  return shuffle(all);
+}
+function allenamento(m='tab'){
+  const nf=newFam(m);if(!nf)return ripasso(m);
+  const fam=facOf(nf),own=shuffle(fam).sort((a,b)=>weak(b)-weak(a));
+  const pool=openFacts(m).filter(f=>!fam.some(g=>g.k===f.k)).map(f=>({f,w:weak(f)+Math.random()*5})).sort((a,b)=>b.w-a.w).map(x=>x.f);
   const old=pool.slice(0,12),nw=own.slice(0,20-old.length);let i=0;
   while(nw.length+old.length<20)nw.push(own[i++%own.length]);
   return shuffle([...nw,...old]);
 }
-function ripasso(){
-  const pool=openFacts().map(f=>({f,w:weak(f)+Math.random()*5})).sort((a,b)=>b.w-a.w).map(x=>x.f);
+function ripasso(m='tab'){
+  const pool=openFacts(m).map(f=>({f,w:weak(f)+Math.random()*5})).sort((a,b)=>b.w-a.w).map(x=>x.f);
   const out=pool.slice(0,20);while(out.length<20&&pool.length)out.push(pickOne(pool));return shuffle(out);
 }
 
 /* ---------- aperture ---------- */
-function isPassed(m,i){const l=LV[m][i];return l[0]==='f'?famPassed(l[1]):passes(l)>=NEED[m]}
+function isPassed(m,i){const l=LV[m][i];return isFam(l)?passL(l):passes(l)>=NEED[m]}
 function reqOk(l){return !l[5]||famPassed(l[5])}
 function isOpen(m,i){const L=LV[m],l=L[i];if(l[4])return true;if(!reqOk(l))return false;
   let j=i-1;while(j>=0&&L[j][4])j--;if(j<0)return true;return isPassed(m,j)||isPassed(m,i)}
 function openSet(){const s=[];for(const m in LV)LV[m].forEach((l,i)=>{if(!l[4]&&isOpen(m,i))s.push(m+i)});return s}
-function recommended(m){if(m==='tab')return 0;const L=LV[m];let last=0;for(let i=0;i<L.length;i++){if(L[i][4])continue;if(!isOpen(m,i))continue;last=i;if(!isPassed(m,i))return i}return m==='tab'?0:last}
+function recommended(m){if(FM(m))return 0;const L=LV[m];let last=0;for(let i=0;i<L.length;i++){if(L[i][4])continue;if(!isOpen(m,i))continue;last=i;if(!isPassed(m,i))return i}return m==='tab'?0:last}
 let lv=0;
 function setLevel(i){const l=LV[mode][i];lv=i;
   if(mode==='grid'){op=l[0];N=l[1]}else if(mode==='pct')P=l[1];else if(mode==='div')D=l[1]}
 function fillLevels(){
   const opt=(l,i)=>{const open=isOpen(mode,i),done=!l[4]&&open&&isPassed(mode,i);
-    const why=open?'':(!reqOk(l)?` — serve la Famiglia del ${l[5]}`:l[0]==='f'?' — non ancora':' — bloccato');
+    const why=open?'':(!reqOk(l)?` — serve la Famiglia del ${l[5]}`:isFam(l)?' — non ancora':' — bloccato');
     return `<option value="${i}" ${open?'':'disabled'}>${l[4]?'★':done?'✓':'·'} ${l[2]}${why}</option>`};
-  $('lvsel').innerHTML=mode==='tab'?opt(LV.tab[0],0)+'<optgroup label="Ripeti una tabellina">'+LV.tab.map((l,i)=>[l,i]).slice(1).sort((a,b)=>a[0][1]-b[0][1]).map(([l,i])=>opt(l,i)).join('')+'</optgroup>':LV[mode].map(opt).join('');
+  const rest=LV[mode].map((l,i)=>[l,i]).slice(1);if(mode==='tab')rest.sort((a,b)=>a[0][1]-b[0][1]);
+  $('lvsel').innerHTML=FM(mode)?opt(LV[mode][0],0)+`<optgroup label="${mode==='tab'?'Ripeti una tabellina':'Ripeti una famiglia'}">`+rest.map(([l,i])=>opt(l,i)).join('')+'</optgroup>':LV[mode].map(opt).join('');
   $('lvsel').value=lv;
   goalBar();
 }
@@ -782,9 +816,10 @@ function goalBar(){
   if(l[0]==='f'){const a=autoCount(l[1]),n=famFacts(l[1]).length,goal=Math.ceil(n*.9);
     t=famPassed(l[1])?`Ripetizione mirata: solo le moltiplicazioni del ${l[1]} · famiglia già imparata (${a}/${n})`:
       `Ripetizione mirata: solo le moltiplicazioni del ${l[1]} · famiglia del ${l[1]} automatica <b>${a}/${n}</b>`}
-  else if(l[0]==='a'){const nf=newFam();
+  else if(l[0]==='g'){const a=autoL(l),n=facOf(l).length;t=`Ripetizione mirata: ${l[2]} · automatici <b>${a}/${n}</b>`}
+  else if(l[0]==='a'||l[0]==='A'){const nf=newFam(mode);
     if(!nf)t='Tutte le famiglie imparate: l’allenamento ripassa i calcoli più deboli';
-    else{const a=autoCount(nf),n=famFacts(nf).length;t=`Famiglia in arrivo: <b>del ${nf}</b> · automatici <b>${a}/${n}</b> (ne servono ${Math.ceil(n*.9)}; automatico = 3 risposte giuste di fila sotto 4 s) · poi entra la successiva`}}
+    else{const a=autoL(nf),n=facOf(nf).length;t=`In arrivo: <b>${famName(nf)}</b> · automatici <b>${a}/${n}</b> (ne servono ${Math.ceil(n*.9)}; automatico = 3 risposte giuste di fila sotto 4 s) · poi entra la successiva`}}
   else{const k=Math.min(passes(l),need),crit=`massimo 1 errore e sotto <b>${fmtT(l[3])}</b>`,nextI=L.findIndex((x,i)=>i>lv&&!x[4]);
     t=nextI<0?`Obiettivo: ${crit}`:isPassed(mode,lv)?`Livello superato · obiettivo: ${crit}`:`Per sbloccare il livello successivo: <b>${need} partite</b> con ${crit} · fatte <b>${k}/${need}</b>`}
   $('goalbar').innerHTML=t;
@@ -800,13 +835,13 @@ try{history=JSON.parse(localStorage.getItem(HKEY))||[]}catch(e){}
 function saveHist(){try{localStorage.setItem(HKEY,JSON.stringify(history))}catch(e){}}
 const PN=['Primi passi','Mattoni','Combinazioni','Aumenti e sconti','Scorporo e prezzo pieno','Misto'];
 const DN=['','Tabelline al contrario','Tabelline fino al 20','Col resto','Trucchi','Misto'];
-const lbl0=(o,n)=>o==='a'?'Allenamento tabelline':o==='f'?`Tabellina del ${n}`:o==='r'?'Ripasso del giorno':o==='m'?'Miste':o==='d'?`÷ ${DN[n]}`:o==='p'?`% ${PN[n]}`:o==='t'?(n?`Tabellina del ${n}`:'Tabelline miste'):`${sym[o]} ${n}×${n}`;
+const lbl0=(o,n)=>o==='A'?'Allenamento + −':o==='g'?(ADDF[n-1]||{}).name:o==='a'?'Allenamento tabelline':o==='f'?`Tabellina del ${n}`:o==='r'?'Ripasso del giorno':o==='m'?'Miste':o==='d'?`÷ ${DN[n]}`:o==='p'?`% ${PN[n]}`:o==='t'?(n?`Tabellina del ${n}`:'Tabelline miste'):`${sym[o]} ${n}×${n}`;
 const lbl=(o,n)=>{const g=['+','-','x'].includes(o)&&LV.grid.find(l=>l[0]===o&&l[1]===n);return g?g[2]:lbl0(o,n)};
 const day=t=>{const d=new Date(t);return d.toLocaleDateString('it-IT',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})};
 let hsel=null;
 function renderHist(){
   const b=$('histbody');
-  if(!history.length){b.innerHTML=tavola()+'<p class="empty">Ancora nessuna partita completata. I risultati compaiono qui a fine partita.</p>';return}
+  if(!history.length){b.innerHTML=tavola()+tavolaAdd()+'<p class="empty">Ancora nessuna partita completata. I risultati compaiono qui a fine partita.</p>';return}
   if(!hsel)hsel={o:kOp(),n:kN()};
   const cur=history.filter(r=>r.op===hsel.o&&r.n===hsel.n);
   let html=`<h3>${lbl(hsel.o,hsel.n)}</h3>`;
@@ -826,11 +861,20 @@ function renderHist(){
     combos.map(c=>{const l5=c.rs.slice(-5);return row(c.o,c.n,`<td>${lbl(c.o,c.n)}</td><td class="n">${c.rs.length}</td><td class="n">${fmt(Math.min(...c.rs.map(r=>r.ms)))}</td><td class="n">${fmt(l5.reduce((a,r)=>a+r.ms,0)/l5.length)}</td>`)}).join('')+'</tbody></table>';
   html+='<h3>Tutte le partite</h3><table><thead><tr><th>Quando</th><th>Esercizio</th><th class="n">Tempo</th><th class="n">Errori</th></tr></thead><tbody>'+
     history.slice().reverse().slice(0,100).map(r=>row(r.op,r.n,`<td>${day(r.t)}</td><td>${lbl(r.op,r.n)}</td><td class="n">${fmt(r.ms)}</td><td class="n">${r.err}</td>`)).join('')+'</tbody></table>';
-  b.innerHTML=tavola()+html;
+  b.innerHTML=tavola()+tavolaAdd()+html;
+}
+function tavolaAdd(){
+  if(!facOf(LV.add[1]).some(f=>facts[f.k]))return'';
+  const N9=[1,2,3,4,5,6,7,8,9];
+  const cell=(x,y)=>{const s1=fstat(`a${Math.min(x,y)}+${Math.max(x,y)}`),s2=fstat(`s${x+y}-${x}`);
+    const s=s1==='g'&&s2==='g'?'g':(s1==='r'||s2==='r')?'r':(s1==='v'&&s2==='v')?'v':'y';return `<td class="tv ${s}">${x+y}</td>`};
+  return `<h3>Tavola delle somme</h3><p class="hnote">Ogni casella vale per l’addizione e la sottrazione corrispondente.</p>
+  <div class="scroll"><table class="tavola"><thead><tr><th></th>${N9.map(b=>`<th>+${b}</th>`).join('')}</tr></thead><tbody>`+
+  N9.map(x=>`<tr><th>${x}</th>${N9.map(y=>cell(x,y)).join('')}</tr>`).join('')+`</tbody></table></div>`;
 }
 function tavola(){
   const fams=FAM.filter(t=>isOpen('tab',LV.tab.findIndex(l=>l[0]==='f'&&l[1]===t)));
-  if(!fams.length)return'';
+  if(!fams.some(t=>famFacts(t).some(f=>facts[f.k])))return'';
   const cell=(t,b)=>{const a=Math.min(t,b),c=Math.max(t,b),s1=fstat(`m${a}x${c}`),s2=fstat(`d${t*b}:${t}`);
     const s=s1==='g'&&s2==='g'?'g':(s1==='r'||s2==='r')?'r':(s1==='v'&&s2==='v')?'v':'y';return `<td class="tv ${s}">${t*b}</td>`};
   return `<h3>Tavola dei calcoli</h3><p class="hnote">Ogni casella vale per la moltiplicazione e la divisione corrispondente.</p>
@@ -930,7 +974,7 @@ $('iprev').onclick=()=>showSlide(si-1);
 $('skip').onclick=closeIntro;
 $('intromenu').onclick=openIntro;
 /* ---------- versione ---------- */
-const APP_VERSION='2.2',APP_DATE='20 dicembre 2026';
+const APP_VERSION='2.3',APP_DATE='20 dicembre 2026';
 $('vermenu').textContent=`Versione ${APP_VERSION} · ${APP_DATE}`;
 $('introver').textContent=`Versione ${APP_VERSION}`;
 let lastVer=null;try{lastVer=localStorage.getItem('griglie100:versione');localStorage.setItem('griglie100:versione',APP_VERSION)}catch(e){}
