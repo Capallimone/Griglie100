@@ -7,8 +7,8 @@ Un'app per allenare il calcolo a mente, ispirata al metodo delle **100 caselle**
 ## Cosa si può allenare
 
 - **Griglie**: addizioni, sottrazioni e moltiplicazioni su griglie 5×5 e 10×10.
-- **Tabelline**: per famiglie, dal 2 al 20, con moltiplicazioni e divisioni insieme (7 × 8 e 56 : 7). Le famiglie vanno in ordine di difficoltà (2, 10, 5, 4, 3, 9, 6, 8, 7, poi dall'11 al 20). C'è anche il **Ripasso del giorno**, che ripropone i calcoli più deboli e quelli da rinfrescare.
-- **Percentuali**: dai calcoli di base (10%, 5%, 1%…) alle combinazioni, agli aumenti e sconti, fino allo scorporo dell'IVA e al prezzo pieno.
+- **Tabelline**: un **Allenamento** unico, con moltiplicazioni e divisioni insieme (7 × 8 e 56 : 7). Ogni partita ha 8 calcoli della famiglia nuova e 12 di ripasso, scelti tra i più deboli e quelli che non vedi da tempo. Le famiglie entrano una alla volta, in ordine di difficoltà: 2, 10, 5, 4, 3, 9, 6, 8, 7, poi dall'11 al 20. Con **Ripeti una famiglia** puoi insistere su una famiglia in particolare.
+- **Percentuali**: si parte da un livello guidato, in cui ogni passo spiega come ragionare, poi dai calcoli di base (10%, 5%, 1%…) alle combinazioni, agli aumenti e sconti, fino allo scorporo dell'IVA e al prezzo pieno.
 - **Divisioni**: divisioni col resto e trucchi per dividere a mente (: 4, : 5, : 25…).
 
 Quando sbagli, nelle percentuali e nelle divisioni l'app ti mostra il trucco per arrivare al risultato.
@@ -17,7 +17,7 @@ Quando sbagli, nelle percentuali e nelle divisioni l'app ti mostra il trucco per
 
 In ogni modalità all'inizio è aperto solo il primo livello.
 
-- **Tabelline**: ogni calcolo è seguito uno per uno. Diventa *automatico* dopo tre risposte giuste di fila, ognuna in meno di 4 secondi (5 col pennino). Una famiglia è superata quando il 90% dei suoi calcoli è automatico, e allora si apre la successiva. Nello Storico la *Tavola dei calcoli* mostra a colori cosa è automatico, cosa è in corso e cosa è da rivedere.
+- **Tabelline**: ogni calcolo è seguito uno per uno. Diventa *automatico* dopo tre risposte giuste di fila, ognuna in meno di 4 secondi (5 col pennino). Quando il 90% dei calcoli della famiglia nuova è automatico, nell'allenamento entra la famiglia successiva. Nello Storico la *Tavola dei calcoli* mostra a colori cosa è automatico, cosa è in corso e cosa è da rivedere.
 - **Griglie, Percentuali e Divisioni**: una partita è superata con al massimo 1 errore e sotto il tempo obiettivo. Dopo 3 partite superate si apre il livello successivo.
 - Alcuni livelli richiedono una famiglia di tabelline: per esempio Moltiplicazioni 5×5, Percentuali «Combinazioni» e Divisioni col resto si aprono dopo la Famiglia del 7, cioè tutte le tabelline fino al 10.
 

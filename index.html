@@ -110,6 +110,7 @@ body.solo #solo{display:flex;flex-direction:column;align-items:center;justify-co
 #soloq{font-size:clamp(40px,11vmin,96px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;text-align:center}
 #soloans{min-width:3.2ch;min-height:1.2em;text-align:center;font-size:clamp(36px,10vmin,84px);font-weight:800;line-height:1.1;border-bottom:5px solid var(--red);font-variant-numeric:tabular-nums}
 #soloans.bad{color:var(--red)}
+#sologuide{max-width:30em;text-align:center;color:var(--soft);font-size:clamp(14px,2.4vmin,18px);line-height:1.35;min-height:1.4em}
 #board .qq{background:var(--band);color:#fff;font-size:clamp(11px,2.3vmin,22px)}
 #board .peek{color:var(--soft);opacity:.55}
 #board.pct .qq{font-size:clamp(10px,2vmin,18px);padding:0 4px;text-align:center}
@@ -153,7 +154,7 @@ body.np main{grid-template-rows:minmax(0,1fr) auto}
 .btns .go{background:var(--red);border-color:var(--red);color:#fff}
 </style>
 <main>
-  <div class="boardwrap"><div id="board"></div><div id="solo"><div id="soloprog"></div><div id="soloq"></div><div id="soloans"></div></div></div>
+  <div class="boardwrap"><div id="board"></div><div id="solo"><div id="soloprog"></div><div id="soloq"></div><div id="soloans"></div><div id="sologuide"></div></div></div>
   <section class="side">
     <div class="q"><div id="prompt">Pronto?</div><div id="read">Carico il riconoscitore…</div></div>
     <div id="teach" hidden>
@@ -227,7 +228,7 @@ body.np main{grid-template-rows:minmax(0,1fr) auto}
       <h2>Quattro modi di allenarti</h2>
       <ul>
         <li><b>Griglie</b>Addizioni, sottrazioni e moltiplicazioni: incroci riga e colonna e scrivi il risultato.</li>
-        <li><b>Tabelline</b>Per famiglie, dal 2 al 20: moltiplicazioni e divisioni insieme, più il Ripasso del giorno.</li>
+        <li><b>Tabelline</b>Un allenamento unico, con moltiplicazioni e divisioni insieme: le famiglie nuove entrano una alla volta, le vecchie si ripassano sempre.</li>
         <li><b>% Percentuali</b>Dal 10% di un numero fino a sconti e scorporo dell’IVA.</li>
         <li><b>÷ Divisioni</b>Divisioni col resto e trucchi per dividere.</li>
       </ul>
@@ -244,7 +245,7 @@ body.np main{grid-template-rows:minmax(0,1fr) auto}
     <section class="slide">
       <div class="meter">Obiettivo: massimo 1 errore e sotto 1:00<br>Superate 2/3<div><i></i></div></div>
       <h2>Livelli da sbloccare</h2>
-      <p>All’inizio è aperto solo il livello più semplice. Nelle tabelline una famiglia si supera quando quasi tutti i suoi calcoli diventano automatici: tre risposte giuste di fila, ognuna in meno di 4 secondi. Negli altri esercizi conta il tempo della partita. Alcuni livelli richiedono una famiglia di tabelline: il menu ti dice quale.</p>
+      <p>All’inizio è aperto solo il livello più semplice. Nelle tabelline la famiglia nuova entra nell’allenamento quando quasi tutti i calcoli di quella prima sono automatici: tre risposte giuste di fila, ognuna in meno di 4 secondi. Negli altri esercizi conta il tempo della partita. Alcuni livelli richiedono una famiglia di tabelline: il menu ti dice quale.</p>
     </section>
   </div>
   <div class="inav">
@@ -506,7 +507,7 @@ function wrong(c,r,how){
 /* ---------- griglia ---------- */
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const sym={'+':'+','-':'−','x':'×'};
-let mode='grid',T=12,P=1,D=1;
+let mode='grid',T=12,P=0,D=3;
 const kOp=()=>mode==='tab'?LV.tab[lv][0]:({pct:'p',div:'d'})[mode]||op,kN=()=>mode==='tab'?LV.tab[lv][1]:({pct:P,div:D})[mode]??N;
 const R=(a,b)=>a+(Math.random()*(b-a+1)|0),pickOne=a=>a[R(0,a.length-1)];
 const gcd=(a,b)=>b?gcd(b,a%b):a,step=p=>100/gcd(p,100);
@@ -550,7 +551,25 @@ function makeDiv(){
   while(out.length<20){const lv=D===5?[0,1,3][out.length%3]:D-1,q=DIV[lv]();if(seen.has(q.lab))continue;seen.add(q.lab);out.push(q)}
   return out;
 }
+function guided(){
+  const X=()=>R(2,40)*20,ex=[];
+  const T={
+    10:()=>{const x=X();return[{lab:`10% di ${x}`,ans:x/10,guide:'Il 10% è un decimo: dividi per 10 (togli uno zero)'}]},
+    1:()=>{const x=R(2,40)*100;return[{lab:`1% di ${x}`,ans:x/100,guide:'L’1% è un centesimo: dividi per 100 (togli due zeri)'}]},
+    50:()=>{const x=X();return[{lab:`50% di ${x}`,ans:x/2,guide:'Il 50% è la metà'}]},
+    5:()=>{const x=X();return[{lab:`10% di ${x}`,ans:x/10,guide:'Primo passo: il 10%, cioè dividi per 10'},{lab:`5% di ${x}`,ans:x/20,guide:`Il 5% è la metà del 10%: metà di ${x/10}`}]},
+    20:()=>{const x=X();return[{lab:`10% di ${x}`,ans:x/10,guide:'Primo passo: il 10%, cioè dividi per 10'},{lab:`20% di ${x}`,ans:x/5,guide:`Il 20% è il doppio del 10%: 2 × ${x/10}`}]},
+    25:()=>{const x=X();return[{lab:`50% di ${x}`,ans:x/2,guide:'Primo passo: la metà'},{lab:`25% di ${x}`,ans:x/4,guide:`Il 25% è la metà della metà: metà di ${x/2}`}]},
+    30:()=>{const x=X();return[{lab:`10% di ${x}`,ans:x/10,guide:'Primo passo: il 10%, cioè dividi per 10'},{lab:`30% di ${x}`,ans:3*x/10,guide:`Il 30% è tre volte il 10%: 3 × ${x/10}`}]},
+    15:()=>{const x=X();return[{lab:`10% di ${x}`,ans:x/10,guide:'Primo passo: il 10%'},{lab:`5% di ${x}`,ans:x/20,guide:`Secondo passo: il 5%, metà di ${x/10}`},{lab:`15% di ${x}`,ans:3*x/20,guide:`Il 15% è 10% + 5%: ${x/10} + ${x/20}`}]},
+  };
+  const order=[10,10,50,1,5,20,25,30,15,5,20,25,30,15];let n=0;
+  for(const k of order){const st=T[k]();if(n+st.length>20)continue;ex.push(...st);n+=st.length;if(n===20)break}
+  while(ex.length<20)ex.push(...T[pickOne([10,50,1])]());
+  return ex.map(s=>({...s,prompt:s.lab+' =',hint:s.guide}));
+}
 function makePct(){
+  if(P===0)return guided();
   const out=[],seen=new Set();
   while(out.length<20){const lv=P===5?out.length%4:P-1,q=PCT[lv]();if(seen.has(q.lab))continue;seen.add(q.lab);out.push(q)}
   return P===5?shuffle(out):out;
@@ -568,8 +587,7 @@ function buildList(items,cls,cols,title,note,keep){
 function buildTab(){
   const l=LV.tab[lv];let qs,title,note,peek=false;
   if(l[0]==='f'){qs=famGame(l[1]);title=`Famiglia del ${l[1]}`;note='Ripassala, poi premi Inizia';peek=true}
-  else if(l[0]==='r'){qs=ripasso();title='Ripasso del giorno';note='I calcoli più deboli e quelli da rinfrescare'}
-  else{qs=shuffle(openFacts()).slice(0,20);while(qs.length<20)qs.push(pickOne(openFacts()));title='Miste';note='Calcoli a caso dalle famiglie aperte'}
+  else{qs=allenamento();const t=newFam();title='Allenamento';note=t?`8 calcoli della famiglia del ${t} + 12 di ripasso`:'Ripasso di tutte le famiglie'}
   buildList(qs.map(f=>({lab:f.lab,prompt:f.lab+' =',ans:f.ans,k:f.k,peek})),'tab','minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr)',title,note);
 }
 function buildResto(){
@@ -593,8 +611,8 @@ function buildDiv(){
   buildList(makeDiv(),'tab pct','minmax(0,2fr) minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)',names[D],'Se sbagli ti mostro il trucco',D===3);
 }
 function buildPct(){
-  const names=['','Mattoni','Combinazioni','Aumenti e sconti','Scorporo e prezzo pieno','Percentuali miste'];
-  buildList(makePct(),'tab pct','minmax(0,2fr) minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)',names[P],'Se sbagli ti mostro il trucco');
+  const names=['Primi passi','Mattoni','Combinazioni','Aumenti e sconti','Scorporo e prezzo pieno','Percentuali miste'];
+  buildList(makePct(),'tab pct','minmax(0,2fr) minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)',names[P],P===0?'Ogni passo ti dice come ragionare':'Se sbagli ti mostro il trucco',P===0);
 }
 let fresh=false;
 function build(){
@@ -626,21 +644,22 @@ function next(){
   if(idx===0)cells.forEach(c=>{if(c.el.className==='peek'){c.el.textContent='';c.el.className=''}});
   const c=cells[idx];c.el.className='cur';qStart=performance.now();
   $('prompt').textContent=c.prompt||`${c.r} ${sym[op]} ${c.c} =`;
-  $('soloq').textContent=(c.prompt||'').replace(/ =$/,'');$('soloprog').textContent=`${idx+1} / ${cells.length}`;$('soloans').textContent='';$('soloans').className='';
+  $('soloq').textContent=(c.prompt||'').replace(/ =$/,'');$('sologuide').textContent=c.guide||'';$('soloprog').textContent=`${idx+1} / ${cells.length}`;$('soloans').textContent='';$('soloans').className='';
   $('prompt').className=c.prompt&&c.prompt.length>14?'long':'';
 }
 function fmt(ms){const s=ms/1000,m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(1).padStart(4,'0')}
 function startClock(){t0=performance.now();qStart=t0;tick=setInterval(()=>$('time').textContent=fmt(performance.now()-t0),100)}
+let startOpen=null;
 function start(){
-  typed='';if(!fresh)build();fresh=false;board.classList.remove('veil');running=true;t0=0;errs=0;$('errs').textContent='0';$('time').textContent='0:00.0';
-  clearInterval(tick);clearPad();$('read').textContent='Il tempo parte al primo tratto';document.body.classList.add('playing');document.body.classList.toggle('solo',mode==='tab');next();
+  startOpen=openSet();typed='';if(!fresh)build();fresh=false;board.classList.remove('veil');running=true;t0=0;errs=0;$('errs').textContent='0';$('time').textContent='0:00.0';
+  clearInterval(tick);clearPad();$('read').textContent='Il tempo parte al primo tratto';document.body.classList.add('playing');document.body.classList.toggle('solo',mode==='tab'||(mode==='pct'&&P===0));next();
 }
 function finish(){
   running=false;document.body.classList.remove('playing','solo');clearInterval(tick);const ms=performance.now()-t0;$('time').textContent=fmt(ms);
   const key='griglie100:'+kOp()+kN();let prev=null;
   try{prev=JSON.parse(localStorage.getItem(key))}catch(e){}
   const rec=!prev||ms<prev;
-  const before=openSet();
+  const before=startOpen||openSet();
   const entry={t:Date.now(),op:kOp(),n:kN(),ms:Math.round(ms),err:errs};
   history.push(entry);saveHist();
   const L=LV[mode][lv],ok=passed(entry,L);
@@ -648,12 +667,13 @@ function finish(){
   const here=fresh2.find(x=>x.m===mode),elsewhere=fresh2.filter(x=>x.m!==mode).map(x=>LV[x.m][x.i][2]);
   let msg;
   if(L[0]==='f')msg=`Calcoli automatici della famiglia: ${autoCount(L[1])}/${famFacts(L[1]).length}`;
-  else if(L[0]==='r'||L[0]==='m')msg=`Calcoli automatici in totale: ${openFacts().filter(f=>fstat(f.k)==='v').length}/${openFacts().length}`;
+  else if(L[0]==='a'||L[0]==='r'||L[0]==='m')msg=`Calcoli automatici in totale: ${openFacts().filter(f=>fstat(f.k)==='v').length}/${openFacts().length}`;
   else msg=ok?(isPassed(mode,lv)?'Obiettivo superato':`Obiettivo superato (${Math.min(passes(L),NEED[mode])}/${NEED[mode]})`):`Obiettivo: massimo 1 errore e sotto ${fmtT(L[3])}`;
-  if(here)msg=`Si apre: ${LV[mode][here.i][2]}! «Nuova griglia» parte da lì.`;
+  if(here&&mode==='tab')msg=`Entra nell’allenamento la ${LV.tab[here.i][2]}!`;
+  else if(here)msg=`Si apre: ${LV[mode][here.i][2]}! «Nuova griglia» parte da lì.`;
   if(elsewhere.length)msg+=` Si apre anche: ${elsewhere.join(', ')}.`;
   $('endgoal').className=fresh2.length?'rec':'';$('endgoal').textContent=msg;
-  if(here)setLevel(here.i);
+  if(here&&mode!=='tab')setLevel(here.i);
   fillLevels();
   if(rec)try{localStorage.setItem(key,JSON.stringify(ms))}catch(e){}
   $('endtime').textContent=fmt(ms);
@@ -684,8 +704,8 @@ const S=60000,fmtT=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+
 const FAM=[2,10,5,4,3,9,6,8,7,11,20,15,12,14,16,18,13,17,19];
 const LV={
  grid:[['+',5,'Addizioni 5×5',1*S],['+',10,'Addizioni 10×10',3.5*S],['-',5,'Sottrazioni 5×5',1.25*S],['-',10,'Sottrazioni 10×10',4*S],['x',5,'Moltiplicazioni 5×5',1.25*S,false,7],['x',10,'Moltiplicazioni 10×10',4*S]],
- tab:[['r',0,'Ripasso del giorno',null,true],...FAM.map(t=>['f',t,`Famiglia del ${t}`,null]),['m',0,'Miste (famiglie aperte)',null,true]],
- pct:[['p',1,'Mattoni (10%, 5%, 1%…)',2*S],['p',2,'Combinazioni',2.5*S,false,7],['p',3,'Aumenti e sconti',2.5*S],['p',4,'Scorporo e prezzo pieno',3*S],['p',5,'Misto',3*S]],
+ tab:[['a',0,'Allenamento',null,true],...FAM.map(t=>['f',t,`Famiglia del ${t}`,null])],
+ pct:[['p',0,'Primi passi (guidato)',3*S],['p',1,'Mattoni (10%, 5%, 1%…)',2*S],['p',2,'Combinazioni',2.5*S,false,7],['p',3,'Aumenti e sconti',2.5*S],['p',4,'Scorporo e prezzo pieno',3*S],['p',5,'Misto',3*S]],
  div:[['d',3,'Col resto',2*S,false,7],['d',4,'Trucchi (: 4, : 5, : 25…)',2.5*S]],
 };
 const NEED={grid:3,tab:0,pct:3,div:3};
@@ -721,6 +741,15 @@ function famGame(t){
   const all=[...own,...rev];let i=0;while(all.length<20)all.push(own[i++]);
   return shuffle(all);
 }
+function newFam(){const i=LV.tab.findIndex((l,i)=>l[0]==='f'&&isOpen('tab',i)&&!famPassed(l[1]));return i<0?0:LV.tab[i][1]}
+function allenamento(){
+  const t=newFam();if(!t)return ripasso();
+  const fam=famFacts(t),own=shuffle(fam).sort((a,b)=>weak(b)-weak(a));
+  const pool=openFacts().filter(f=>!fam.some(g=>g.k===f.k)).map(f=>({f,w:weak(f)+Math.random()*5})).sort((a,b)=>b.w-a.w).map(x=>x.f);
+  const old=pool.slice(0,12),nw=own.slice(0,20-old.length);let i=0;
+  while(nw.length+old.length<20)nw.push(own[i++%own.length]);
+  return shuffle([...nw,...old]);
+}
 function ripasso(){
   const pool=openFacts().map(f=>({f,w:weak(f)+Math.random()*5})).sort((a,b)=>b.w-a.w).map(x=>x.f);
   const out=pool.slice(0,20);while(out.length<20&&pool.length)out.push(pickOne(pool));return shuffle(out);
@@ -732,14 +761,15 @@ function reqOk(l){return !l[5]||famPassed(l[5])}
 function isOpen(m,i){const L=LV[m],l=L[i];if(l[4])return true;if(!reqOk(l))return false;
   let j=i-1;while(j>=0&&L[j][4])j--;if(j<0)return true;return isPassed(m,j)||isPassed(m,i)}
 function openSet(){const s=[];for(const m in LV)LV[m].forEach((l,i)=>{if(!l[4]&&isOpen(m,i))s.push(m+i)});return s}
-function recommended(m){const L=LV[m];let last=0;for(let i=0;i<L.length;i++){if(L[i][4])continue;if(!isOpen(m,i))continue;last=i;if(!isPassed(m,i))return i}return m==='tab'?0:last}
+function recommended(m){if(m==='tab')return 0;const L=LV[m];let last=0;for(let i=0;i<L.length;i++){if(L[i][4])continue;if(!isOpen(m,i))continue;last=i;if(!isPassed(m,i))return i}return m==='tab'?0:last}
 let lv=0;
 function setLevel(i){const l=LV[mode][i];lv=i;
   if(mode==='grid'){op=l[0];N=l[1]}else if(mode==='pct')P=l[1];else if(mode==='div')D=l[1]}
 function fillLevels(){
-  $('lvsel').innerHTML=LV[mode].map((l,i)=>{const open=isOpen(mode,i),done=!l[4]&&open&&isPassed(mode,i);
-    const why=open?'':(!reqOk(l)?` — serve la Famiglia del ${l[5]}`:' — bloccato');
-    return `<option value="${i}" ${open?'':'disabled'}>${l[4]?'★':done?'✓':'·'} ${l[2]}${why}</option>`}).join('');
+  const opt=(l,i)=>{const open=isOpen(mode,i),done=!l[4]&&open&&isPassed(mode,i);
+    const why=open?'':(!reqOk(l)?` — serve la Famiglia del ${l[5]}`:l[0]==='f'?' — non ancora':' — bloccato');
+    return `<option value="${i}" ${open?'':'disabled'}>${l[4]?'★':done?'✓':'·'} ${l[2]}${why}</option>`};
+  $('lvsel').innerHTML=mode==='tab'?opt(LV.tab[0],0)+'<optgroup label="Ripeti una famiglia">'+LV.tab.slice(1).map((l,i)=>opt(l,i+1)).join('')+'</optgroup>':LV[mode].map(opt).join('');
   $('lvsel').value=lv;
   goalBar();
 }
@@ -747,9 +777,10 @@ function goalBar(){
   const l=LV[mode][lv],L=LV[mode],need=NEED[mode];let t;
   if(l[0]==='f'){const a=autoCount(l[1]),n=famFacts(l[1]).length,goal=Math.ceil(n*.9);
     t=famPassed(l[1])?`Famiglia superata · calcoli automatici <b>${a}/${n}</b>`:
-      `Per aprire la famiglia successiva: <b>${goal} calcoli su ${n}</b> automatici (3 risposte giuste di fila sotto 4 s) · ora <b>${a}/${n}</b>`}
-  else if(l[0]==='r')t='Ripasso del giorno: 20 calcoli tra i più deboli e quelli da rinfrescare';
-  else if(l[0]==='m')t='Miste: calcoli a caso da tutte le famiglie aperte';
+      `Ripasso mirato · automatici <b>${a}/${n}</b> (ne servono ${goal} per superarla)`}
+  else if(l[0]==='a'){const nf=newFam();
+    if(!nf)t='Tutte le famiglie imparate: l’allenamento ripassa i calcoli più deboli';
+    else{const a=autoCount(nf),n=famFacts(nf).length;t=`Famiglia in arrivo: <b>del ${nf}</b> · automatici <b>${a}/${n}</b> (ne servono ${Math.ceil(n*.9)}; automatico = 3 risposte giuste di fila sotto 4 s) · poi entra la successiva`}}
   else{const k=Math.min(passes(l),need),crit=`massimo 1 errore e sotto <b>${fmtT(l[3])}</b>`,nextI=L.findIndex((x,i)=>i>lv&&!x[4]);
     t=nextI<0?`Obiettivo: ${crit}`:isPassed(mode,lv)?`Livello superato · obiettivo: ${crit}`:`Per sbloccare il livello successivo: <b>${need} partite</b> con ${crit} · fatte <b>${k}/${need}</b>`}
   $('goalbar').innerHTML=t;
@@ -763,9 +794,9 @@ const HKEY='griglie100:storico';
 let history=[];
 try{history=JSON.parse(localStorage.getItem(HKEY))||[]}catch(e){}
 function saveHist(){try{localStorage.setItem(HKEY,JSON.stringify(history))}catch(e){}}
-const PN=['','Mattoni','Combinazioni','Aumenti e sconti','Scorporo e prezzo pieno','Misto'];
+const PN=['Primi passi','Mattoni','Combinazioni','Aumenti e sconti','Scorporo e prezzo pieno','Misto'];
 const DN=['','Tabelline al contrario','Tabelline fino al 20','Col resto','Trucchi','Misto'];
-const lbl0=(o,n)=>o==='f'?`Famiglia del ${n}`:o==='r'?'Ripasso del giorno':o==='m'?'Miste':o==='d'?`÷ ${DN[n]}`:o==='p'?`% ${PN[n]}`:o==='t'?(n?`Tabellina del ${n}`:'Tabelline miste'):`${sym[o]} ${n}×${n}`;
+const lbl0=(o,n)=>o==='a'?'Allenamento tabelline':o==='f'?`Famiglia del ${n}`:o==='r'?'Ripasso del giorno':o==='m'?'Miste':o==='d'?`÷ ${DN[n]}`:o==='p'?`% ${PN[n]}`:o==='t'?(n?`Tabellina del ${n}`:'Tabelline miste'):`${sym[o]} ${n}×${n}`;
 const lbl=(o,n)=>{const g=['+','-','x'].includes(o)&&LV.grid.find(l=>l[0]===o&&l[1]===n);return g?g[2]:lbl0(o,n)};
 const day=t=>{const d=new Date(t);return d.toLocaleDateString('it-IT',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})};
 let hsel=null;
@@ -895,7 +926,7 @@ $('iprev').onclick=()=>showSlide(si-1);
 $('skip').onclick=closeIntro;
 $('intromenu').onclick=openIntro;
 /* ---------- versione ---------- */
-const APP_VERSION='2.0',APP_DATE='18 dicembre 2026';
+const APP_VERSION='2.1',APP_DATE='20 dicembre 2026';
 $('vermenu').textContent=`Versione ${APP_VERSION} · ${APP_DATE}`;
 $('introver').textContent=`Versione ${APP_VERSION}`;
 let lastVer=null;try{lastVer=localStorage.getItem('griglie100:versione');localStorage.setItem('griglie100:versione',APP_VERSION)}catch(e){}
