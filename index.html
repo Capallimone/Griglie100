@@ -81,6 +81,7 @@ h1 span{color:var(--red)}
       <button id="restart">Ricomincia la partita</button>
       <button id="gridmenu">Griglie da 100</button>
       <button id="histbtn">Storico</button>
+      <button id="pathbtn">Percorso e sblocchi</button>
       <button id="intromenu">Come funziona</button>
       <button id="inputmenu">Usa il tastierino a schermo</button>
       <button id="teachmenu">Insegna la scrittura</button>
@@ -231,7 +232,7 @@ body.np main{grid-template-rows:minmax(0,1fr) auto}
       <ul>
         <li><b>Griglie da 100 (dal Menu)</b>Addizioni, sottrazioni e moltiplicazioni a tempo: incroci riga e colonna e scrivi il risultato.</li>
         <li><b>+ − Addizioni e sottrazioni</b>Entro il 20, per famiglie (amici del 10, doppi, più 9…), con lo stesso allenamento delle tabelline.</li>
-        <li><b>Tabelline</b>Un allenamento unico, con moltiplicazioni e divisioni insieme: le famiglie nuove entrano una alla volta, le vecchie si ripassano sempre.</li>
+        <li><b>Tabelline</b>Un allenamento unico, con moltiplicazioni e divisioni insieme: le tabelline nuove entrano una alla volta, le vecchie si ripassano sempre.</li>
         <li><b>% Percentuali</b>Dal 10% di un numero fino a sconti e scorporo dell’IVA.</li>
         <li><b>÷ Divisioni</b>Divisioni col resto e trucchi per dividere.</li>
       </ul>
@@ -248,7 +249,7 @@ body.np main{grid-template-rows:minmax(0,1fr) auto}
     <section class="slide">
       <div class="meter">Obiettivo: massimo 1 errore e sotto 1:00<br>Superate 2/3<div><i></i></div></div>
       <h2>Livelli da sbloccare</h2>
-      <p>All’inizio è aperto solo il livello più semplice. Nelle tabelline la famiglia nuova entra nell’allenamento quando quasi tutti i calcoli di quella prima sono automatici: tre risposte giuste di fila, ognuna in meno di 4 secondi. Negli altri esercizi conta il tempo della partita. Alcuni livelli richiedono una famiglia di tabelline: il menu ti dice quale.</p>
+      <p>All’inizio è aperto solo il livello più semplice. Nelle tabelline (e nelle addizioni) la tabellina nuova entra nell’allenamento quando quasi tutti i calcoli di quella prima sono automatici: tre risposte giuste di fila, ognuna in meno di 4 secondi. Negli altri esercizi conta il tempo della partita. Alcuni livelli richiedono una famiglia di tabelline: il menu ti dice quale.</p>
     </section>
   </div>
   <div class="inav">
@@ -274,6 +275,15 @@ body.np main{grid-template-rows:minmax(0,1fr) auto}
 </div>
 
 <style>
+#path{position:fixed;inset:0;background:#0a0e1fcc;display:none;place-items:center;padding:16px;z-index:9}
+#path.on{display:grid}
+#path .card{width:min(680px,100%);max-height:calc(100dvh - 32px);overflow:auto;text-align:left;padding:22px}
+#path h3{font-size:18px;margin:20px 0 6px}
+.pl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.pl .st{grid-row:span 2;font-size:12px;font-weight:800;border-radius:999px;padding:3px 9px;align-self:start;margin-top:2px}
+.pl .st.v{background:#2e9e5b;color:#fff}.pl .st.o{background:var(--hi);color:var(--ink)}.pl .st.c{background:var(--line);color:var(--soft)}.pl .st.f{background:var(--ink);color:var(--paper)}
+.pl b{font-size:16px}.pl small{color:var(--soft);font-size:13px;line-height:1.35}
+.pl.next{background:var(--hi);border-radius:10px;padding-inline:8px}
 #hist{position:fixed;inset:0;background:#0a0e1fcc;display:none;place-items:center;padding:16px}
 #hist.on{display:grid}
 #hist .card{width:min(680px,100%);max-height:calc(100dvh - 32px);overflow:auto;text-align:left;padding:22px}
@@ -306,6 +316,12 @@ body.np main{grid-template-rows:minmax(0,1fr) auto}
 .hstats b{font-size:20px;font-variant-numeric:tabular-nums}
 .hnote{font-size:13px;color:var(--soft);margin:6px 0}
 </style>
+<div id="path" role="dialog" aria-modal="true" aria-labelledby="patht">
+  <div class="card">
+    <div class="hhead"><h2 id="patht">Percorso</h2><button id="pathclose">Chiudi</button></div>
+    <div id="pathbody"></div>
+  </div>
+</div>
 <div id="hist" role="dialog" aria-modal="true" aria-labelledby="histt">
   <div class="card">
     <div class="hhead"><h2 id="histt">Storico</h2><button id="histclose">Chiudi</button></div>
@@ -592,7 +608,7 @@ function buildFacts(){
   const l=LV[mode][lv];let qs,title,note,peek=false;
   if(l[0]==='f'){qs=tabGame(l[1]);title=`Tabellina del ${l[1]}`;note='Ripassala, poi premi Inizia';peek=true}
   else if(l[0]==='g'){qs=famGameL(l,mode);title=l[2];note='Ripassala, poi premi Inizia';peek=true}
-  else{qs=allenamento(mode);const nf=newFam(mode);title='Allenamento';note=nf?`8 calcoli di «${famName(nf)}» + 12 di ripasso`:'Ripasso di tutte le famiglie'}
+  else{qs=allenamento(mode);const nf=newFam(mode);title='Allenamento';note=nf?`8 calcoli di «${famName(nf)}» + 12 di ripasso`:(mode==='tab'?'Ripasso di tutte le tabelline':'Ripasso di tutte le famiglie')}
   buildList(qs.map(f=>({lab:f.lab,prompt:f.lab+' =',ans:f.ans,k:f.k})),'tab','minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr)',title,note);
   if(peek){
     // schermata di studio: la tabellina in ordine; la partita si scopre a Inizia
@@ -681,7 +697,7 @@ function finish(){
   const fresh2=openSet().filter(x=>!before.includes(x)).map(x=>{const m=x.match(/^[a-z]+/)[0];return{m,i:+x.slice(m.length)}});
   const here=fresh2.find(x=>x.m===mode),elsewhere=fresh2.filter(x=>x.m!==mode).map(x=>LV[x.m][x.i][2]);
   let msg;
-  if(L[0]==='f')msg=`Famiglia del ${L[1]}: ${autoCount(L[1])}/${famFacts(L[1]).length} calcoli automatici`;
+  if(L[0]==='f')msg=`Tabellina del ${L[1]} (× e :): ${autoCount(L[1])}/${famFacts(L[1]).length} calcoli automatici`;
   else if(L[0]==='g')msg=`${L[2]}: ${autoL(L)}/${facOf(L).length} calcoli automatici`;
   else if(L[0]==='a'||L[0]==='A'||L[0]==='r'||L[0]==='m'){const of=openFacts(FM(mode)?mode:'tab');msg=`Calcoli automatici in totale: ${of.filter(f=>fstat(f.k)==='v').length}/${of.length}`}
   else msg=ok?(isPassed(mode,lv)?'Obiettivo superato':`Obiettivo superato (${Math.min(passes(L),NEED[mode])}/${NEED[mode]})`):`Obiettivo: massimo 1 errore e sotto ${fmtT(L[3])}`;
@@ -755,7 +771,7 @@ function addFacts(n){const out=[];ADDF[n-1].pairs().forEach(([x,y])=>{
 const isFam=l=>l[0]==='f'||l[0]==='g';
 const uniq=a=>{const s=new Set();return a.filter(f=>!s.has(f.k)&&s.add(f.k))};
 const facOf=l=>uniq(l[0]==='f'?famFacts(l[1]):addFacts(l[1]));
-const famName=l=>l[0]==='f'?`Famiglia del ${l[1]}`:l[2];
+const famName=l=>l[0]==='f'?`Tabellina del ${l[1]}`:l[2];
 const fstat=k=>{const f=facts[k];return !f?'g':f.w?'r':f.s>=3?'v':'y'};
 const autoCount=t=>famFacts(t).filter(f=>fstat(f.k)==='v').length;
 // famiglie già superate con le vecchie tabelline (almeno 2 partite nell'obiettivo)
@@ -813,9 +829,20 @@ function recommended(m){if(FM(m))return 0;const L=LV[m];let last=0;for(let i=0;i
 let lv=0;
 function setLevel(i){const l=LV[mode][i];lv=i;
   if(mode==='grid'){op=l[0];N=l[1]}else if(mode==='pct')P=l[1];else if(mode==='div')D=l[1]}
+function prevIdx(m,i){let j=i-1;while(j>=0&&LV[m][j][4])j--;return j}
+function reqText(m,i,short){
+  const l=LV[m][i];if(l[4])return short?'':'Sempre aperto';
+  const parts=[],j=prevIdx(m,i);
+  if(j>=0){const pl=LV[m][j];
+    if(isFam(pl))parts.push(short?`si apre dopo ${pl[0]==='f'?'la '+famName(pl):'«'+famName(pl)+'»'}`:`impara «${famName(pl)}» (il 90% dei suoi calcoli automatici)`);
+    else parts.push(short?`si apre dopo 3 partite in ${pl[2]}`:`supera 3 partite di «${pl[2]}» con massimo 1 errore e sotto ${fmtT(pl[3])}`)}
+  if(l[5])parts.push(short?(parts.length?`la Tabellina del ${l[5]}`:`serve la Tabellina del ${l[5]}`):`impara la Tabellina del ${l[5]} (cioè tutte le tabelline fino al 10)`);
+  if(!parts.length)return short?'':'Aperto dall’inizio';
+  return short?parts.join(' e '):'Per aprirlo: '+parts.join(', e ');
+}
 function fillLevels(){
   const opt=(l,i)=>{const open=isOpen(mode,i),done=!l[4]&&open&&isPassed(mode,i);
-    const why=open?'':(!reqOk(l)?` — serve la Famiglia del ${l[5]}`:isFam(l)?' — non ancora':' — bloccato');
+    const why=open?'':` — ${reqText(mode,i,true)}`;
     return `<option value="${i}" ${open?'':'disabled'}>${l[4]?'★':done?'✓':'·'} ${l[2]}${why}</option>`};
   const rest=LV[mode].map((l,i)=>[l,i]).slice(1);if(mode==='tab')rest.sort((a,b)=>a[0][1]-b[0][1]);
   $('lvsel').innerHTML=FM(mode)?opt(LV[mode][0],0)+`<optgroup label="${mode==='tab'?'Ripeti una tabellina':'Ripeti una famiglia'}">`+rest.map(([l,i])=>opt(l,i)).join('')+'</optgroup>':LV[mode].map(opt).join('');
@@ -825,11 +852,11 @@ function fillLevels(){
 function goalBar(){
   const l=LV[mode][lv],L=LV[mode],need=NEED[mode];let t;
   if(l[0]==='f'){const a=autoCount(l[1]),n=famFacts(l[1]).length,goal=Math.ceil(n*.9);
-    t=famPassed(l[1])?`Ripetizione mirata: solo le moltiplicazioni del ${l[1]} · famiglia già imparata (${a}/${n})`:
-      `Ripetizione mirata: solo le moltiplicazioni del ${l[1]} · famiglia del ${l[1]} automatica <b>${a}/${n}</b>`}
+    t=famPassed(l[1])?`Ripetizione mirata: solo le moltiplicazioni del ${l[1]} · tabellina già imparata (${a}/${n} calcoli × e : automatici)`:
+      `Ripetizione mirata: solo le moltiplicazioni del ${l[1]} · tabellina del ${l[1]}: <b>${a}/${n}</b> calcoli × e : automatici`}
   else if(l[0]==='g'){const a=autoL(l),n=facOf(l).length;t=`Ripetizione mirata: ${l[2]} · automatici <b>${a}/${n}</b>`}
   else if(l[0]==='a'||l[0]==='A'){const nf=newFam(mode);
-    if(!nf)t='Tutte le famiglie imparate: l’allenamento ripassa i calcoli più deboli';
+    if(!nf)t=`Tutte le ${mode==='tab'?'tabelline':'famiglie'} imparate: l’allenamento ripassa i calcoli più deboli`;
     else{const a=autoL(nf),n=facOf(nf).length;t=`In arrivo: <b>${famName(nf)}</b> · automatici <b>${a}/${n}</b> (ne servono ${Math.ceil(n*.9)}; automatico = 3 risposte giuste di fila sotto 4 s) · poi entra la successiva`}}
   else{const k=Math.min(passes(l),need),crit=`massimo 1 errore e sotto <b>${fmtT(l[3])}</b>`,nextI=L.findIndex((x,i)=>i>lv&&!x[4]);
     t=nextI<0?`Obiettivo: ${crit}`:isPassed(mode,lv)?`Livello superato · obiettivo: ${crit}`:`Per sbloccare il livello successivo: <b>${need} partite</b> con ${crit} · fatte <b>${k}/${need}</b>`}
@@ -897,6 +924,30 @@ $('histbody').addEventListener('click',e=>{const tr=e.target.closest('tr.pick');
   hsel={o:tr.dataset.o,n:+tr.dataset.n};renderHist();$('hist').querySelector('.card').scrollTo({top:0,behavior:'smooth'})});
 $('histbody').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr.pick')){e.stopPropagation();e.target.click()}});
 let delArmed=false;
+const MN={add:'+ − Addizioni e sottrazioni',tab:'Tabelline',pct:'% Percentuali',div:'÷ Divisioni',grid:'Griglie da 100 (dal Menu)'};
+function renderPath(){
+  let h='<p class="hnote">Ogni percorso è indipendente: puoi andare avanti in uno e lasciare gli altri. Le tabelline e le famiglie di + − entrano da sole nell’Allenamento.</p>';
+  ['add','tab','pct','div','grid'].forEach(m=>{
+    const rec=FM(m)?LV[m].findIndex((l,i)=>isFam(l)&&isOpen(m,i)&&!isPassed(m,i)):recommended(m);
+    h+=`<h3 id="ph-${m}">${MN[m]}</h3>`;
+    LV[m].forEach((l,i)=>{
+      const open=isOpen(m,i),done=!l[4]&&open&&isPassed(m,i);
+      let st=l[4]?['f','sempre']:done?['v','fatto']:open?['o','aperto']:['c','bloccato'];
+      let info;
+      if(l[4])info=FM(m)?`Sempre aperto: ${m==='tab'?'le tabelline nuove':'le famiglie nuove'} entrano qui da sole, nell’ordine qui sotto`:'Sempre aperto';
+      else if(!open)info=reqText(m,i,false);
+      else if(isFam(l)){const a=autoL(l),n=facOf(l).length,g=Math.ceil(n*.9);
+        info=done?(a>=g?`Imparata · ${a}/${n} calcoli automatici`:'Imparata con le partite precedenti'):`Obiettivo: ${g} calcoli automatici su ${n} · ora ${a}/${n}`}
+      else info=done?`Superato · obiettivo: massimo 1 errore e sotto ${fmtT(l[3])}`:`Obiettivo: ${NEED[m]} partite con massimo 1 errore e sotto ${fmtT(l[3])} · superate ${Math.min(passes(l),NEED[m])}/${NEED[m]}`;
+      const name=l[0]==='f'?`Tabellina del ${l[1]} (× e :)`:l[2];
+      h+=`<div class="pl${i===rec&&!done?' next':''}"><span class="st ${st[0]}">${st[1]}</span><b>${name}</b><small>${i===rec&&!done?'Prossimo passo · ':''}${info}</small></div>`;
+    });
+  });
+  $('pathbody').innerHTML=h;
+}
+$('pathbtn').onclick=()=>{renderPath();$('path').classList.add('on');const c=$('path').querySelector('.card'),s=$('ph-'+mode);c.scrollTo(0,s?s.offsetTop-c.offsetTop-10:0)};
+$('pathclose').onclick=()=>$('path').classList.remove('on');
+$('path').addEventListener('click',e=>{if(e.target.id==='path')$('path').classList.remove('on')});
 $('histbtn').onclick=()=>{hsel=null;renderHist();delArmed=false;$('histdel').textContent='Cancella storico';$('hmsg').textContent='Salvato su questo dispositivo';$('hist').classList.add('on')};
 $('histclose').onclick=()=>$('hist').classList.remove('on');
 $('hist').addEventListener('click',e=>{if(e.target.id==='hist')$('hist').classList.remove('on')});
@@ -921,6 +972,7 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Escape')closeIntro();
     return;
   }
+  if($('path').classList.contains('on')){if(e.key==='Escape')$('path').classList.remove('on');return}
   if($('hist').classList.contains('on')||$('end').classList.contains('on')){
     if(e.key==='Escape')$('hist').classList.remove('on');
     if(e.key==='Enter'&&$('end').classList.contains('on')){e.preventDefault();if(!$('again').disabled)$('again').click()}
@@ -987,7 +1039,7 @@ $('iprev').onclick=()=>showSlide(si-1);
 $('skip').onclick=closeIntro;
 $('intromenu').onclick=openIntro;
 /* ---------- versione ---------- */
-const APP_VERSION='2.4',APP_DATE='21 dicembre 2026';
+const APP_VERSION='2.5',APP_DATE='21 dicembre 2026';
 $('vermenu').textContent=`Versione ${APP_VERSION} · ${APP_DATE}`;
 $('introver').textContent=`Versione ${APP_VERSION}`;
 let lastVer=null;try{lastVer=localStorage.getItem('griglie100:versione');localStorage.setItem('griglie100:versione',APP_VERSION)}catch(e){}
