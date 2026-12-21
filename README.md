@@ -6,7 +6,7 @@ Un'app per allenare il calcolo a mente, ispirata al metodo delle **100 caselle**
 
 ## Cosa si può allenare
 
-- **Griglie**: addizioni, sottrazioni e moltiplicazioni su griglie 5×5 e 10×10.
+- **Griglie da 100** (dal Menu): addizioni, sottrazioni e moltiplicazioni su griglie 5×5 e 10×10, a tempo.
 - **Addizioni e sottrazioni (+ −)**: entro il 20, con lo stesso allenamento delle tabelline. Le famiglie seguono le strategie classiche: amici del 10, più 2, più 10, doppi, più 9, poi più 5, 3, 4, 8, 6 e 7.
 - **Tabelline**: un **Allenamento** unico, con moltiplicazioni e divisioni insieme (7 × 8 e 56 : 7). Ogni partita ha 8 calcoli della famiglia nuova e 12 di ripasso, scelti tra i più deboli e quelli che non vedi da tempo. Le famiglie entrano una alla volta, in ordine di difficoltà: 2, 10, 5, 4, 3, 9, 6, 8, 7, poi dall'11 al 20. Con **Ripeti una tabellina** puoi insistere sulle moltiplicazioni di una tabellina in particolare.
 - **Percentuali**: si parte da un livello guidato, in cui ogni passo spiega come ragionare, poi dai calcoli di base (10%, 5%, 1%…) alle combinazioni, agli aumenti e sconti, fino allo scorporo dell'IVA e al prezzo pieno.

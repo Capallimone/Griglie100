@@ -69,9 +69,8 @@ h1 span{color:var(--red)}
 <header>
   <h1>Griglie da <span>100</span></h1>
   <div class="seg" id="modes" role="group" aria-label="Modalità">
-    <button data-m="grid" aria-pressed="true">Griglie</button>
     <button data-m="add" aria-pressed="false" aria-label="Addizioni e sottrazioni">+ −</button>
-    <button data-m="tab" aria-pressed="false">Tabelline</button>
+    <button data-m="tab" aria-pressed="true">Tabelline</button>
     <button data-m="pct" aria-pressed="false" aria-label="Percentuali">%</button>
     <button data-m="div" aria-pressed="false" aria-label="Divisioni">÷</button>
   </div>
@@ -80,6 +79,7 @@ h1 span{color:var(--red)}
     <button id="menubtn" class="hb" aria-expanded="false" aria-controls="menu">Menu</button>
     <div id="menu" hidden>
       <button id="restart">Ricomincia la partita</button>
+      <button id="gridmenu">Griglie da 100</button>
       <button id="histbtn">Storico</button>
       <button id="intromenu">Come funziona</button>
       <button id="inputmenu">Usa il tastierino a schermo</button>
@@ -113,6 +113,7 @@ body.solo #solo{display:flex;flex-direction:column;align-items:center;justify-co
 #soloans.bad{color:var(--red)}
 #sologuide{max-width:30em;text-align:center;color:var(--soft);font-size:clamp(14px,2.4vmin,18px);line-height:1.35;min-height:1.4em}
 #board .qq{background:var(--band);color:#fff;font-size:clamp(11px,2.3vmin,22px)}
+#board .study{font-size:clamp(14px,3vmin,26px)}
 #board .peek{color:var(--soft);opacity:.55}
 #board.pct .qq{font-size:clamp(10px,2vmin,18px);padding:0 4px;text-align:center}
 #prompt.long{font-size:clamp(20px,3.6vmin,32px);line-height:1.15}
@@ -228,7 +229,7 @@ body.np main{grid-template-rows:minmax(0,1fr) auto}
     <section class="slide">
       <h2>Cinque modi di allenarti</h2>
       <ul>
-        <li><b>Griglie</b>Addizioni, sottrazioni e moltiplicazioni: incroci riga e colonna e scrivi il risultato.</li>
+        <li><b>Griglie da 100 (dal Menu)</b>Addizioni, sottrazioni e moltiplicazioni a tempo: incroci riga e colonna e scrivi il risultato.</li>
         <li><b>+ − Addizioni e sottrazioni</b>Entro il 20, per famiglie (amici del 10, doppi, più 9…), con lo stesso allenamento delle tabelline.</li>
         <li><b>Tabelline</b>Un allenamento unico, con moltiplicazioni e divisioni insieme: le famiglie nuove entrano una alla volta, le vecchie si ripassano sempre.</li>
         <li><b>% Percentuali</b>Dal 10% di un numero fino a sconti e scorporo dell’IVA.</li>
@@ -509,7 +510,7 @@ function wrong(c,r,how){
 /* ---------- griglia ---------- */
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const sym={'+':'+','-':'−','x':'×'};
-let mode='grid',T=12,P=0,D=3;
+let mode='tab',T=12,P=0,D=3;
 const FM=m=>m==='tab'||m==='add';
 const kOp=()=>FM(mode)?LV[mode][lv][0]:({pct:'p',div:'d'})[mode]||op,kN=()=>FM(mode)?LV[mode][lv][1]:({pct:P,div:D})[mode]??N;
 const R=(a,b)=>a+(Math.random()*(b-a+1)|0),pickOne=a=>a[R(0,a.length-1)];
@@ -592,8 +593,17 @@ function buildFacts(){
   if(l[0]==='f'){qs=tabGame(l[1]);title=`Tabellina del ${l[1]}`;note='Ripassala, poi premi Inizia';peek=true}
   else if(l[0]==='g'){qs=famGameL(l,mode);title=l[2];note='Ripassala, poi premi Inizia';peek=true}
   else{qs=allenamento(mode);const nf=newFam(mode);title='Allenamento';note=nf?`8 calcoli di «${famName(nf)}» + 12 di ripasso`:'Ripasso di tutte le famiglie'}
-  buildList(qs.map(f=>({lab:f.lab,prompt:f.lab+' =',ans:f.ans,k:f.k,peek})),'tab','minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr)',title,note);
+  buildList(qs.map(f=>({lab:f.lab,prompt:f.lab+' =',ans:f.ans,k:f.k})),'tab','minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr)',title,note);
+  if(peek){
+    // schermata di studio: la tabellina in ordine; la partita si scopre a Inizia
+    gameView={nodes:[...board.children],cols:board.style.gridTemplateColumns,rows:board.style.gridTemplateRows};
+    const rows=l[0]==='f'?[1,2,3,4,5,6,7,8,9,10].map(b=>[`${l[1]} × ${b}`,l[1]*b]):ADDF[l[1]-1].pairs().map(([x,y])=>[`${x} + ${y}`,x+y]);
+    board.innerHTML='';board.style.gridTemplateColumns='minmax(0,1.4fr) minmax(0,1fr)';board.style.gridTemplateRows=`repeat(${rows.length},minmax(0,1fr))`;
+    rows.forEach(([q,a])=>{const d1=document.createElement('div');d1.className='qq';d1.textContent=q;const d2=document.createElement('div');d2.className='study';d2.textContent=a;board.append(d1,d2)});
+  }
 }
+let gameView=null;
+function restoreGame(){if(!gameView)return;board.replaceChildren(...gameView.nodes);board.style.gridTemplateColumns=gameView.cols;board.style.gridTemplateRows=gameView.rows;gameView=null}
 function buildResto(){
   board.className='tab pct';
   board.style.gridTemplateColumns='minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)';board.style.gridTemplateRows='repeat(11,minmax(0,1fr))';
@@ -624,6 +634,7 @@ function build(){
   board.classList.toggle('veil',!(FM(mode)&&isFam(LV[mode][lv]))&&!teaching);
 }
 function build0(){
+  gameView=null;
   if(FM(mode))return buildFacts();
   if(mode==='pct')return buildPct();
   if(mode==='div')return buildDiv();
@@ -644,7 +655,7 @@ function build0(){
 function next(){
   idx++;
   if(idx>=cells.length)return finish();
-  if(idx===0)board.classList.remove('veil');
+  if(idx===0){board.classList.remove('veil');restoreGame()}
   if(idx===0)cells.forEach(c=>{if(c.el.className==='peek'){c.el.textContent='';c.el.className=''}});
   const c=cells[idx];c.el.className='cur';qStart=performance.now();
   $('prompt').textContent=c.prompt||`${c.r} ${sym[op]} ${c.c} =`;
@@ -955,6 +966,8 @@ const pick=(grp,attr,fn)=>$(grp).addEventListener('click',e=>{const b=e.target.c
   $(grp).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset[attr]);
   reset();});
 pick('modes','m',v=>{mode=v;setLevel(recommended(v));fillLevels()});
+$('gridmenu').onclick=()=>{if(running)return;$('modes').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));
+  mode='grid';setLevel(recommended('grid'));fillLevels();reset()};
 $('lvsel').onchange=()=>{setLevel(+$('lvsel').value);reset();$('lvsel').blur()};
 
 new ResizeObserver(size).observe(pad.parentElement);
@@ -974,7 +987,7 @@ $('iprev').onclick=()=>showSlide(si-1);
 $('skip').onclick=closeIntro;
 $('intromenu').onclick=openIntro;
 /* ---------- versione ---------- */
-const APP_VERSION='2.3',APP_DATE='20 dicembre 2026';
+const APP_VERSION='2.4',APP_DATE='21 dicembre 2026';
 $('vermenu').textContent=`Versione ${APP_VERSION} · ${APP_DATE}`;
 $('introver').textContent=`Versione ${APP_VERSION}`;
 let lastVer=null;try{lastVer=localStorage.getItem('griglie100:versione');localStorage.setItem('griglie100:versione',APP_VERSION)}catch(e){}
