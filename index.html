@@ -608,6 +608,7 @@ function buildFacts(){
   const l=LV[mode][lv];let qs,title,note,peek=false;
   if(l[0]==='f'){qs=tabGame(l[1]);title=`Tabellina del ${l[1]}`;note='Ripassala, poi premi Inizia';peek=true}
   else if(l[0]==='g'){qs=famGameL(l,mode);title=l[2];note='Ripassala, poi premi Inizia';peek=true}
+  else if(l[0]==='G'){const it=twoDigit(l[1]);buildList(it,'tab pct','minmax(0,2fr) minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)',l[2],l[1]===1?'Ogni passo ti dice come ragionare':'Se sbagli ti mostro il trucco',l[1]===1);return}
   else{qs=allenamento(mode);const nf=newFam(mode);title='Allenamento';note=nf?`8 calcoli di «${famName(nf)}» + 12 di ripasso`:(mode==='tab'?'Ripasso di tutte le tabelline':'Ripasso di tutte le famiglie')}
   buildList(qs.map(f=>({lab:f.lab,prompt:f.lab+' =',ans:f.ans,k:f.k,guide:f.guide&&fstat(f.k)!=='v'?f.guide:'',hint:f.guide})),'tab','minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr)',title,note);
   if(peek){
@@ -749,12 +750,13 @@ const ADDF=[
 ];
 const LV={
  grid:[['+',5,'Addizioni 5×5',1*S],['+',10,'Addizioni 10×10',3.5*S],['-',5,'Sottrazioni 5×5',1.25*S],['-',10,'Sottrazioni 10×10',4*S],['x',5,'Moltiplicazioni 5×5',1.25*S,false,7],['x',10,'Moltiplicazioni 10×10',4*S]],
- add:[['A',0,'Allenamento',null,true],...ADDF.map((f,i)=>['g',i+1,f.name,null])],
+ add:[['A',0,'Allenamento',null,true],...ADDF.map((f,i)=>['g',i+1,f.name,null]),
+   ['G',1,'Due cifre · guidato',3*S],['G',2,'Due cifre senza riporto',1.5*S],['G',3,'Con riporto e prestito',2.5*S],['G',4,'Compensazione (…9, …8)',2.5*S],['G',5,'Due cifre misto',2.5*S]],
  tab:[['a',0,'Allenamento',null,true],...FAM.map(t=>['f',t,`Tabellina del ${t}`,null])],
  pct:[['p',0,'Primi passi (guidato)',3*S],['p',1,'Mattoni (10%, 5%, 1%…)',2*S],['p',2,'Combinazioni',2.5*S,false,7],['p',3,'Aumenti e sconti',2.5*S],['p',4,'Scorporo e prezzo pieno',3*S],['p',5,'Misto',3*S]],
  div:[['d',3,'Col resto',2*S,false,7],['d',4,'Trucchi (: 4, : 5, : 25…)',2.5*S]],
 };
-const NEED={grid:3,add:0,tab:0,pct:3,div:3};
+const NEED={grid:3,add:3,tab:0,pct:3,div:3};
 const passed=(r,l)=>l[3]!=null&&r.err<=1&&r.ms<=l[3];
 const passes=l=>history.filter(r=>r.op===l[0]&&r.n===l[1]&&passed(r,l)).length;
 
@@ -769,9 +771,22 @@ function famFacts(t){const out=[];for(let b=2;b<=10;b++){const a=Math.min(t,b),c
     g1=t===20?`il doppio di 10 × ${b}: 2 × ${10*b}`:`10 × ${b} + ${u} × ${b} = ${10*b} + ${u*b}`;
     g2=`${t} × ? = ${t*b} · prova: ${t} × 5 = ${t*5}, ${t} × 10 = ${t*10}`}
   out.push({k:`m${a}x${c}`,lab:`${t} × ${b}`,ans:t*b,guide:g1});out.push({k:`d${t*b}:${t}`,lab:`${t*b} : ${t}`,ans:b,guide:g2})}return out}
+function addGuide(x,y){const s=x+y;
+  if(x===y)return `il doppio di ${x}`;
+  if(x===10||y===10)return `10 più ${x===10?y:x}: si scrive ${s}`;
+  if(x===9)return `+ 10 − 1: ${y} + 10 = ${y+10}, poi − 1`;
+  if(s===10)return `${x} e ${y} sono amici del 10`;
+  if(s>10)return `arriva a 10 e poi vai oltre: ${x} + ${10-x} = 10, poi + ${y-(10-x)}`;
+  return `${x} + ${y}: conta in avanti da ${x}`}
+function subGuide(n,x){const r=n-x;
+  if(n===10)return `quanto manca da ${x} a 10?`;
+  if(x===10)return `togli la decina: ${n} − 10`;
+  if(x===9)return `− 10 + 1: ${n} − 10 = ${n-10}, poi + 1`;
+  if(n>10&&x>n-10)return `scendi a 10 e poi oltre: ${n} − ${n-10} = 10, poi − ${x-(n-10)}`;
+  return `pensa all’addizione: ${x} + ? = ${n}`}
 function addFacts(n){const out=[];ADDF[n-1].pairs().forEach(([x,y])=>{
-  out.push({k:`a${Math.min(x,y)}+${Math.max(x,y)}`,lab:`${x} + ${y}`,ans:x+y});
-  out.push({k:`s${x+y}-${x}`,lab:`${x+y} − ${x}`,ans:y})});return out}
+  out.push({k:`a${Math.min(x,y)}+${Math.max(x,y)}`,lab:`${x} + ${y}`,ans:x+y,guide:addGuide(x,y)});
+  out.push({k:`s${x+y}-${x}`,lab:`${x+y} − ${x}`,ans:y,guide:subGuide(x+y,x)})});return out}
 const isFam=l=>l[0]==='f'||l[0]==='g';
 const uniq=a=>{const s=new Set();return a.filter(f=>!s.has(f.k)&&s.add(f.k))};
 const facOf=l=>uniq(l[0]==='f'?famFacts(l[1]):addFacts(l[1]));
@@ -817,6 +832,24 @@ function tabGame(t){
   return shuffle([...m,...m,...own.slice(0,2)]);
 }
 function newFam(m='tab'){const w=weakLearned(m);if(w)return w;const i=LV[m].findIndex((l,i)=>isFam(l)&&isOpen(m,i)&&!passL(l));return i<0?null:LV[m][i]}
+function twoDigit(lv){
+  const T=n=>Math.floor(n/10)*10,U=n=>n%10,q=(a,o,b,ans,hint,guide)=>({lab:`${a} ${o} ${b}`,prompt:`${a} ${o} ${b} =`,ans,hint,guide:guide||''});
+  const noCarryAdd=()=>{let a,b;do{a=R(11,79);b=R(11,89-a>11?89-a:11)}while(U(a)+U(b)>9||a+b>99);return q(a,'+',b,a+b,`decine con decine, unità con unità: ${T(a)+T(b)} + ${U(a)+U(b)}`)};
+  const noBorSub=()=>{let a,b;do{a=R(25,99);b=R(11,a-10)}while(U(a)<U(b));return q(a,'−',b,a-b,`decine con decine, unità con unità: ${T(a)-T(b)} + ${U(a)-U(b)}`)};
+  const carryAdd=()=>{let a,b;do{a=R(14,79);b=R(13,89)}while(U(a)+U(b)<10||a+b>150||U(b)===0);return q(a,'+',b,a+b,`prima le decine: ${a} + ${T(b)} = ${a+T(b)}, poi + ${U(b)}`)};
+  const borSub=()=>{let a,b;do{a=R(31,99);b=R(12,a-5)}while(U(a)>=U(b)||U(b)===0);return q(a,'−',b,a-b,`prima le decine: ${a} − ${T(b)} = ${a-T(b)}, poi − ${U(b)}`)};
+  const compAdd=()=>{const d=pickOne([1,2]),b=R(2,8)*10-d,a=R(14,79);return q(a,'+',b,a+b,`${b} è quasi ${b+d}: ${a} + ${b+d} = ${a+b+d}, poi − ${d}`)};
+  const compSub=()=>{const d=pickOne([1,2]),b=R(2,7)*10-d;const a=R(b+5,99);return q(a,'−',b,a-b,`${b} è quasi ${b+d}: ${a} − ${b+d} = ${a-b-d}, poi + ${d}`)};
+  if(lv===1){const out=[];
+    while(out.length<20){const add=out.length%4<2;let a,b;
+      if(add){do{a=R(14,79);b=R(13,59)}while(U(b)===0||a+b>140)}else{do{a=R(41,99);b=R(13,a-8)}while(U(b)===0)}
+      const o=add?'+':'−',t=T(b),u=U(b),mid=add?a+t:a-t;
+      out.push(q(a,o,t,mid,'',`Per fare ${a} ${o} ${b}: prima ${add?'aggiungi':'togli'} le decine (${o} ${t})`),q(mid,o,u,add?mid+u:mid-u,'',`Per fare ${a} ${o} ${b}: ora ${add?'aggiungi':'togli'} le unità (${o} ${u})`))}
+    return out.slice(0,20)}
+  const gen=lv===2?[noCarryAdd,noBorSub]:lv===3?[carryAdd,borSub]:lv===4?[compAdd,compSub]:[noCarryAdd,noBorSub,carryAdd,borSub,compAdd,compSub];
+  const out=[],seen=new Set();while(out.length<20){const x=gen[out.length%gen.length]();if(seen.has(x.lab))continue;seen.add(x.lab);out.push(x)}
+  return shuffle(out);
+}
 function famGameL(l,m){
   const fam=facOf(l),own=shuffle(fam).sort((a,b)=>weak(b)-weak(a));
   const rev=shuffle(openFacts(m).filter(f=>!fam.some(g=>g.k===f.k))).sort((a,b)=>weak(b)-weak(a)).slice(0,Math.max(2,20-fam.length));
@@ -861,8 +894,9 @@ function fillLevels(){
   const opt=(l,i)=>{const open=isOpen(mode,i),done=!l[4]&&open&&isPassed(mode,i);
     const why=open?'':` — ${reqText(mode,i,true)}`;
     return `<option value="${i}" ${open?'':'disabled'}>${l[4]?'★':done?'✓':'·'} ${l[2]}${why}</option>`};
-  const rest=LV[mode].map((l,i)=>[l,i]).slice(1);if(mode==='tab')rest.sort((a,b)=>a[0][1]-b[0][1]);
-  $('lvsel').innerHTML=FM(mode)?opt(LV[mode][0],0)+`<optgroup label="${mode==='tab'?'Ripeti una tabellina':'Ripeti una famiglia'}">`+rest.map(([l,i])=>opt(l,i)).join('')+'</optgroup>':LV[mode].map(opt).join('');
+  const all=LV[mode].map((l,i)=>[l,i]).slice(1),rest=all.filter(([l])=>isFam(l)),more=all.filter(([l])=>!isFam(l));if(mode==='tab')rest.sort((a,b)=>a[0][1]-b[0][1]);
+  $('lvsel').innerHTML=FM(mode)?opt(LV[mode][0],0)+`<optgroup label="${mode==='tab'?'Ripeti una tabellina':'Ripeti una famiglia'}">`+rest.map(([l,i])=>opt(l,i)).join('')+'</optgroup>'+
+    (more.length?'<optgroup label="Due cifre">'+more.map(([l,i])=>opt(l,i)).join('')+'</optgroup>':''):LV[mode].map(opt).join('');
   $('lvsel').value=lv;
   goalBar();
 }
@@ -901,7 +935,7 @@ try{history=JSON.parse(localStorage.getItem(HKEY))||[]}catch(e){}
 function saveHist(){try{localStorage.setItem(HKEY,JSON.stringify(history))}catch(e){}}
 const PN=['Primi passi','Mattoni','Combinazioni','Aumenti e sconti','Scorporo e prezzo pieno','Misto'];
 const DN=['','Tabelline al contrario','Tabelline fino al 20','Col resto','Trucchi','Misto'];
-const lbl0=(o,n)=>o==='A'?'Allenamento + −':o==='g'?(ADDF[n-1]||{}).name:o==='a'?'Allenamento tabelline':o==='f'?`Tabellina del ${n}`:o==='r'?'Ripasso del giorno':o==='m'?'Miste':o==='d'?`÷ ${DN[n]}`:o==='p'?`% ${PN[n]}`:o==='t'?(n?`Tabellina del ${n}`:'Tabelline miste'):`${sym[o]} ${n}×${n}`;
+const lbl0=(o,n)=>o==='G'?(LV.add.find(l=>l[0]==='G'&&l[1]===n)||[,,'Due cifre'])[2]:o==='A'?'Allenamento + −':o==='g'?(ADDF[n-1]||{}).name:o==='a'?'Allenamento tabelline':o==='f'?`Tabellina del ${n}`:o==='r'?'Ripasso del giorno':o==='m'?'Miste':o==='d'?`÷ ${DN[n]}`:o==='p'?`% ${PN[n]}`:o==='t'?(n?`Tabellina del ${n}`:'Tabelline miste'):`${sym[o]} ${n}×${n}`;
 const lbl=(o,n)=>{const g=['+','-','x'].includes(o)&&LV.grid.find(l=>l[0]===o&&l[1]===n);return g?g[2]:lbl0(o,n)};
 const day=t=>{const d=new Date(t);return d.toLocaleDateString('it-IT',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})};
 let hsel=null;
@@ -932,9 +966,10 @@ function renderHist(){
 function tavolaAdd(){
   if(!facOf(LV.add[1]).some(f=>facts[f.k]))return'';
   const N9=[1,2,3,4,5,6,7,8,9];
-  const cell=(x,y)=>{const s1=fstat(`a${Math.min(x,y)}+${Math.max(x,y)}`),s2=fstat(`s${x+y}-${x}`);
-    const s=s1==='g'&&s2==='g'?'g':(s1==='r'||s2==='r')?'r':(s1==='v'&&s2==='v')?'v':'y';return `<td class="tv ${s}">${x+y}</td>`};
-  return `<h3>Tavola delle somme</h3><p class="hnote">Ogni casella vale per l’addizione e la sottrazione corrispondente.</p>
+  const asked=new Set();ADDF.forEach((f,i)=>addFacts(i+1).forEach(q=>asked.add(q.k)));
+  const cell=(x,y)=>{const ks=[`a${Math.min(x,y)}+${Math.max(x,y)}`,`s${x+y}-${x}`,`s${x+y}-${y}`].filter(k=>asked.has(k)),st=[...new Set(ks)].map(fstat);
+    const s=st.every(v=>v==='g')?'g':st.includes('r')?'r':st.every(v=>v==='v')?'v':'y';return `<td class="tv ${s}">${x+y}</td>`};
+  return `<h3>Tavola delle somme</h3><p class="hnote">Ogni casella vale per l’addizione e per le sottrazioni corrispondenti.</p>
   <div class="scroll"><table class="tavola"><thead><tr><th></th>${N9.map(b=>`<th>+${b}</th>`).join('')}</tr></thead><tbody>`+
   N9.map(x=>`<tr><th>${x}</th>${N9.map(y=>cell(x,y)).join('')}</tr>`).join('')+`</tbody></table></div>`;
 }
@@ -956,7 +991,7 @@ const MN={add:'+ − Addizioni e sottrazioni',tab:'Tabelline',pct:'% Percentuali
 function renderPath(){
   let h='<p class="hnote">Ogni percorso è indipendente: puoi andare avanti in uno e lasciare gli altri. Le tabelline e le famiglie di + − entrano da sole nell’Allenamento.</p>';
   ['add','tab','pct','div','grid'].forEach(m=>{
-    const rec=FM(m)?LV[m].findIndex((l,i)=>isFam(l)&&isOpen(m,i)&&!isPassed(m,i)):recommended(m);
+    const rec=FM(m)?LV[m].findIndex((l,i)=>!l[4]&&isOpen(m,i)&&!isPassed(m,i)):recommended(m);
     h+=`<h3 id="ph-${m}">${MN[m]}</h3>`;
     LV[m].forEach((l,i)=>{
       const open=isOpen(m,i),done=!l[4]&&open&&isPassed(m,i);
@@ -1046,7 +1081,7 @@ const pick=(grp,attr,fn)=>$(grp).addEventListener('click',e=>{const b=e.target.c
   $(grp).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset[attr]);
   reset();});
 pick('modes','m',v=>{mode=v;setLevel(recommended(v));fillLevels()});
-$('gridmenu').onclick=()=>{if(running)return;$('modes').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));
+$('gridmenu').onclick=()=>{$('modes').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));
   mode='grid';setLevel(recommended('grid'));fillLevels();reset()};
 $('lvsel').onchange=()=>{setLevel(+$('lvsel').value);reset();$('lvsel').blur()};
 
@@ -1068,7 +1103,7 @@ $('iprev').onclick=()=>showSlide(si-1);
 $('skip').onclick=closeIntro;
 $('intromenu').onclick=openIntro;
 /* ---------- versione ---------- */
-const APP_VERSION='2.7',APP_DATE='22 dicembre 2026';
+const APP_VERSION='2.8',APP_DATE='22 dicembre 2026';
 $('vermenu').textContent=`Versione ${APP_VERSION} · ${APP_DATE}`;
 $('introver').textContent=`Versione ${APP_VERSION}`;
 let lastVer=null;try{lastVer=localStorage.getItem('griglie100:versione');localStorage.setItem('griglie100:versione',APP_VERSION)}catch(e){}
