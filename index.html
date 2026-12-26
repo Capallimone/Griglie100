@@ -684,7 +684,7 @@ function fmt(ms){const s=ms/1000,m=Math.floor(s/60);return m+':'+(s-m*60).toFixe
 function startClock(){t0=performance.now();qStart=t0;tick=setInterval(()=>$('time').textContent=fmt(performance.now()-t0),100)}
 let startOpen=null;
 function start(){
-  startOpen=openSet();typed='';if(!fresh)build();fresh=false;board.classList.remove('veil');running=true;t0=0;errs=0;$('errs').textContent='0';$('time').textContent='0:00.0';
+  startOpen=openSet();typed='';if(!fresh)build();fresh=false;if(!cells.length)return;board.classList.remove('veil');running=true;t0=0;errs=0;$('errs').textContent='0';$('time').textContent='0:00.0';
   clearInterval(tick);clearPad();$('read').textContent='Il tempo parte al primo tratto';document.body.classList.add('playing');document.body.classList.toggle('solo',(FM(mode)&&LV[mode][lv][0]!=='o')||(mode==='pct'&&P===0));next();
 }
 function finish(){
@@ -753,7 +753,7 @@ const LV={
  grid:[['+',5,'Addizioni 5×5',1*S],['+',10,'Addizioni 10×10',3.5*S],['-',5,'Sottrazioni 5×5',1.25*S],['-',10,'Sottrazioni 10×10',4*S],['x',5,'Moltiplicazioni 5×5',1.25*S,false,7],['x',10,'Moltiplicazioni 10×10',4*S]],
  add:[['A',0,'Allenamento',null,true],...ADDF.map((f,i)=>['g',i+1,f.name,null]),
    ['G',1,'Due cifre · guidato',3*S],['G',2,'Due cifre senza riporto',1.5*S],['G',3,'Con riporto e prestito',2.5*S],['G',4,'Compensazione (…9, …8)',2.5*S],['G',5,'Due cifre misto',2.5*S]],
- tab:[['a',0,'Allenamento',null,true],...FAM.map(t=>['f',t,`Tabellina del ${t}`,null]),['o',9,'Tavola fino al 9',null,true],['o',20,'Tavola fino al 20 (sbloccate)',null,true]],
+ tab:[['a',0,'Allenamento',null,true],...FAM.map(t=>['f',t,`Tabellina del ${t}`,null]),['o',9,'Tavola fino al 9',null,true],['o',20,'Tavola dall’11 al 20 (sbloccate)',null,true]],
  pct:[['p',0,'Primi passi (guidato)',3*S],['p',1,'Mattoni (10%, 5%, 1%…)',2*S],['p',2,'Combinazioni',2.5*S,false,7],['p',3,'Aumenti e sconti',2.5*S],['p',4,'Scorporo e prezzo pieno',3*S],['p',5,'Misto',3*S]],
  div:[['d',3,'Col resto',2*S,false,7],['d',4,'Trucchi (: 4, : 5, : 25…)',2.5*S]],
 };
@@ -834,14 +834,16 @@ function tabGame(t){
 }
 function newFam(m='tab'){const w=weakLearned(m);if(w)return w;const i=LV[m].findIndex((l,i)=>isFam(l)&&isOpen(m,i)&&!passL(l));return i<0?null:LV[m][i]}
 function buildOrder(n){
-  const rows=n===9?[2,3,4,5,6,7,8,9]:LV.tab.filter((l,i)=>l[0]==='f'&&isOpen('tab',i)).map(l=>l[1]).sort((a,b)=>a-b);
+  const rows=n===9?[2,3,4,5,6,7,8,9]:LV.tab.filter((l,i)=>l[0]==='f'&&l[1]>10&&isOpen('tab',i)).map(l=>l[1]).sort((a,b)=>a-b);
+  if(!rows.length){board.className='';board.innerHTML='';cells=[];idx=-1;$('prompt').textContent='Ancora niente qui';$('prompt').className='';
+    $('read').textContent='Si riempie man mano che nell’Allenamento si aprono le tabelline dall’11 in su';return}
   const cols=[1,2,3,4,5,6,7,8,9,10];
   board.className='';board.style.gridTemplateColumns=`repeat(11,minmax(0,1fr))`;board.style.gridTemplateRows=`repeat(${rows.length+1},minmax(0,1fr))`;
   board.innerHTML='';cells=[];
   const add=(t,c)=>{const d=document.createElement('div');d.textContent=t;if(c)d.className=c;board.appendChild(d);return d};
   add('×','op');cols.forEach(c=>add(c,'h'));
   rows.forEach(r=>{add(r,'h');cols.forEach(c=>cells.push({r,c,ans:r*c,prompt:`${r} × ${c} =`,el:add('')}))});
-  idx=-1;$('prompt').textContent=n===9?'Tavola fino al 9':'Tavola fino al 20';$('prompt').className='';$('read').textContent='';
+  idx=-1;$('prompt').textContent=n===9?'Tavola fino al 9':'Tavola dall’11 al 20';$('prompt').className='';$('read').textContent='';
 }
 function twoDigit(lv){
   const T=n=>Math.floor(n/10)*10,U=n=>n%10,q=(a,o,b,ans,hint,guide)=>({lab:`${a} ${o} ${b}`,prompt:`${a} ${o} ${b} =`,ans,hint,guide:guide||''});
@@ -917,7 +919,7 @@ function goalBar(){
     t=famPassed(l[1])?`Ripetizione mirata: solo le moltiplicazioni del ${l[1]} · tabellina già imparata (${a}/${n} calcoli × e : automatici)`:
       `Ripetizione mirata: solo le moltiplicazioni del ${l[1]} · tabellina del ${l[1]}: <b>${a}/${n}</b> calcoli × e : automatici`}
   else if(l[0]==='g'){const a=autoL(l),n=facOf(l).length;t=`Ripetizione mirata: ${l[2]} · automatici <b>${a}/${n}</b>`}
-  else if(l[0]==='o')t=l[1]===9?'Tavola in ordine: tabelline dal 2 al 9, da × 1 a × 10, riga per riga e a tempo. Conta il tuo record':'Tavola in ordine con tutte le tabelline che hai sbloccato, riga per riga e a tempo. Conta il tuo record';
+  else if(l[0]==='o')t=l[1]===9?'Tavola in ordine: tabelline dal 2 al 9, da × 1 a × 10, riga per riga e a tempo. Conta il tuo record':'Tavola in ordine con le tabelline dall’11 in su che hai sbloccato, riga per riga e a tempo. Conta il tuo record';
   else if(l[0]==='a'||l[0]==='A'){const nf=newFam(mode);
     if(!nf)t=`Tutte le ${mode==='tab'?'tabelline':'famiglie'} imparate: l’allenamento ripassa i calcoli più deboli`;
     else{const a=autoL(nf),n=facOf(nf).length;t=passL(nf)?`Da consolidare: <b>${famName(nf)}</b> è scesa a <b>${a}/${n}</b> · torna nelle 8 domande finché non risale a ${Math.ceil(n*.9)}`:
@@ -947,7 +949,7 @@ try{history=JSON.parse(localStorage.getItem(HKEY))||[]}catch(e){}
 function saveHist(){try{localStorage.setItem(HKEY,JSON.stringify(history))}catch(e){}}
 const PN=['Primi passi','Mattoni','Combinazioni','Aumenti e sconti','Scorporo e prezzo pieno','Misto'];
 const DN=['','Tabelline al contrario','Tabelline fino al 20','Col resto','Trucchi','Misto'];
-const lbl0=(o,n)=>o==='o'?(n===9?'Tavola in ordine fino al 9':'Tavola in ordine fino al 20'):o==='G'?(LV.add.find(l=>l[0]==='G'&&l[1]===n)||[,,'Due cifre'])[2]:o==='A'?'Allenamento + −':o==='g'?(ADDF[n-1]||{}).name:o==='a'?'Allenamento tabelline':o==='f'?`Tabellina del ${n}`:o==='r'?'Ripasso del giorno':o==='m'?'Miste':o==='d'?`÷ ${DN[n]}`:o==='p'?`% ${PN[n]}`:o==='t'?(n?`Tabellina del ${n}`:'Tabelline miste'):`${sym[o]} ${n}×${n}`;
+const lbl0=(o,n)=>o==='o'?(n===9?'Tavola in ordine fino al 9':'Tavola in ordine dall’11 al 20'):o==='G'?(LV.add.find(l=>l[0]==='G'&&l[1]===n)||[,,'Due cifre'])[2]:o==='A'?'Allenamento + −':o==='g'?(ADDF[n-1]||{}).name:o==='a'?'Allenamento tabelline':o==='f'?`Tabellina del ${n}`:o==='r'?'Ripasso del giorno':o==='m'?'Miste':o==='d'?`÷ ${DN[n]}`:o==='p'?`% ${PN[n]}`:o==='t'?(n?`Tabellina del ${n}`:'Tabelline miste'):`${sym[o]} ${n}×${n}`;
 const lbl=(o,n)=>{const g=['+','-','x'].includes(o)&&LV.grid.find(l=>l[0]===o&&l[1]===n);return g?g[2]:lbl0(o,n)};
 const day=t=>{const d=new Date(t);return d.toLocaleDateString('it-IT',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})};
 let hsel=null;
@@ -1116,7 +1118,7 @@ $('iprev').onclick=()=>showSlide(si-1);
 $('skip').onclick=closeIntro;
 $('intromenu').onclick=openIntro;
 /* ---------- versione ---------- */
-const APP_VERSION='2.9',APP_DATE='26 dicembre 2026';
+const APP_VERSION='2.10',APP_DATE='26 dicembre 2026';
 $('vermenu').textContent=`Versione ${APP_VERSION} · ${APP_DATE}`;
 $('introver').textContent=`Versione ${APP_VERSION}`;
 let lastVer=null;try{lastVer=localStorage.getItem('griglie100:versione');localStorage.setItem('griglie100:versione',APP_VERSION)}catch(e){}
